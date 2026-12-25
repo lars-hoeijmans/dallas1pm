@@ -12,11 +12,11 @@ export const bio = [
 ];
 
 export const members = [
-  { img: '/images/m1.jpg', name: '[Name]', role: '[Instrument]', alt: 'Band member with long dark hair and a beard' },
-  { img: '/images/m2.jpg', name: '[Name]', role: '[Instrument]', alt: 'Band member with long grey curly hair' },
-  { img: '/images/m3.jpg', name: '[Name]', role: '[Instrument]', alt: 'Smiling band member with glasses and a goatee' },
-  { img: '/images/m4.jpg', name: '[Name]', role: '[Instrument]', alt: 'Band member with short dark hair, arms crossed' },
-  { img: '/images/m5.jpg', name: '[Name]', role: '[Instrument]', alt: 'Band member with short grey hair in a leather jacket' },
+  { img: '/images/member-vocals.jpg', name: '[Name]', role: 'Vocals', alt: 'The singer with long hair and a patched denim vest, singing into a microphone' },
+  { img: '/images/member-guitar-1.jpg', name: '[Name]', role: 'Guitar', alt: 'Guitarist in a skull T-shirt playing a black electric guitar' },
+  { img: '/images/member-guitar-2.jpg', name: '[Name]', role: 'Guitar', alt: 'Guitarist with dark curly hair playing a white electric guitar' },
+  { img: '/images/member-bass.jpg', name: '[Name]', role: 'Bass', alt: 'Bassist playing a sunburst bass in front of the Dallas 1pm banner' },
+  { img: '/images/member-drums.jpg', name: '[Name]', role: 'Drums', alt: 'Long-haired drummer behind the kit' },
 ];
 
 export const video = { title: '[Live video title]', venue: '[Venue, year]', seconds: 214 };

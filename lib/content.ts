@@ -1,7 +1,7 @@
 // All the site's words and pictures. Text in [square brackets] is still to be filled in.
 
 export const crestAlt = 'Dallas 1pm, Dutch Saxon Tribute. Come Crusader let the battle commence';
-export const bandAlt = 'Dallas 1pm live on stage: singer, two guitarists, bassist and drummer';
+export const bandAlt = 'The five members of Dallas 1pm against red stage smoke';
 export const disclaimer = 'Dallas 1pm is a tribute act and is not affiliated with Saxon.';
 export const contact = ['[Contact name]', '[Phone number]', '[Email address]'];
 

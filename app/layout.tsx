@@ -8,7 +8,7 @@ const display = Grenze_Gotisch({ subsets: ['latin'], weight: ['600', '700'], var
 
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 const title = 'Dallas 1pm, Dutch Saxon Tribute';
-const description = 'Dallas 1pm is a Dutch tribute to Saxon. The legend lives on: watch, listen, download the press kit and book the band.';
+const description = 'Dallas 1pm is a Dutch tribute to Saxon. Watch, listen, download the press kit and book the band.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(host ? `https://${host}` : 'http://localhost:3000'),

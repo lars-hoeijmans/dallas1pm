@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useCallback, useRef, useState } from 'react';
-import { bandAlt, bio, contact, crestAlt, disclaimer, downloads, downloadTabs, members, musicFiles, tagline, techFiles } from '@/lib/content';
+import { bandAlt, bio, contact, crestAlt, disclaimer, downloads, downloadTabs, members, musicFiles, techFiles } from '@/lib/content';
 import { STEP_TITLES, useBooking } from '@/lib/useBooking';
 import { useShow } from '@/lib/useShow';
 import { useStage } from '@/lib/useStage';
@@ -144,8 +144,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
                   <span className="sweep" aria-hidden="true" />
                 </h1>
               </div>
-              <p className="tag" data-in="1">{tagline}</p>
-              <div data-in="2" style={{ display: 'flex', gap: 12 }}>
+              <div data-in="1" style={{ display: 'flex', gap: 12, marginTop: 30 }}>
                 <MetalButton variant="red" onClick={() => jump('booking')}>Booking &amp; contact</MetalButton>
                 <MetalButton variant="dark" edge="#8a8f95" onClick={watch}><PlayIcon />Watch</MetalButton>
               </div>

@@ -149,8 +149,7 @@ export default function MobileSite({ active }: { active: boolean }) {
             <div style={{ position: 'absolute', zIndex: 2, inset: 'auto 0 0', height: '42%', background: 'linear-gradient(transparent,rgba(7,7,8,.8) 52%,#070708)' }} />
             <canvas className="smk front" data-smk="front" aria-hidden="true" />
             <div className="hfoot">
-              <p className="tag" data-in="1">The legend<br />lives on!</p>
-              <div data-in="2" style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 10 }}>
+              <div data-in="1" style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 10 }}>
                 <MetalButton variant="red" onClick={openSheet}>Booking &amp; contact</MetalButton>
                 <MetalButton variant="dark" edge="#7d8288" style={{ width: 118 }} labelStyle={{ gap: 9 }} onClick={() => { jump('av'); show.play(true); }}><PlayIcon w={12} h={14} />Watch</MetalButton>
               </div>

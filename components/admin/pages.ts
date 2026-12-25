@@ -15,12 +15,20 @@ export const sitePages: PageInfo[] = [
   { slug: 'contact', title: 'Contact & gig form', about: 'How people reach you, and what the gig request form asks.', keys: ['contact'], at: 'booking' },
   { slug: 'sharing', title: 'Google & sharing', about: 'How the site looks in Google, WhatsApp and on Facebook.', keys: ['general'] },
 ];
-export const otherPages: { slug: IconName; title: string }[] = [
-  { slug: 'calendars', title: 'Email & calendars' },
-  { slug: 'history', title: 'History' },
-  { slug: 'people', title: 'People' },
-  { slug: 'account', title: 'My account' },
+type Plain = { slug: IconName | ''; title: string; about: string; admin?: boolean };
+export const otherPages: (Plain & { slug: IconName })[] = [
+  { slug: 'calendars', title: 'Email & calendars', about: 'Who hears about gig requests, and the calendar the band shares.', admin: true },
+  { slug: 'history', title: 'History', about: 'Every time someone publishes, the version before it is kept here.', admin: true },
+  { slug: 'people', title: 'People', about: 'Everyone who can sign in here, and what they can do.', admin: true },
+  { slug: 'account', title: 'My account', about: 'Your name and password.' },
 ];
+const mainPages: Plain[] = [
+  { slug: '', title: 'Overview', about: '' },
+  { slug: 'gigs', title: 'Gigs', about: 'Requests from the site, and everything that is planned.' },
+  { slug: 'statistics', title: 'Statistics', about: 'Who visits the site, and what they do there.' },
+];
+/** Any page of the panel by its address. The ones that edit the site are for admins. */
+export const pageOf = (slug: string): Plain | undefined => [...mainPages, ...otherPages, ...sitePages.map((p) => ({ ...p, admin: true }))].find((p) => p.slug === slug);
 
 const switches = { video: 'video', tracks: 'music', reviews: 'reviews', downloads: 'downloads' } as const;
 type Switch = keyof typeof switches;

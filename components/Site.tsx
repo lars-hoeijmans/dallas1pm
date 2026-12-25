@@ -13,7 +13,8 @@ export default function Site() {
   const [view, setView] = useState<'both' | 'desktop' | 'mobile'>('both');
 
   useEffect(() => {
-    const fit = () => outer.current && setView(outer.current.offsetWidth >= 1000 ? 'desktop' : 'mobile');
+    // No width means it is out of sight, as the preview in the panel can be.
+    const fit = () => outer.current?.offsetWidth && setView(outer.current.offsetWidth >= 1000 ? 'desktop' : 'mobile');
     const ro = new ResizeObserver(fit);
     ro.observe(outer.current!);
     return () => ro.disconnect();

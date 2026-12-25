@@ -1,42 +1,46 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from './api';
+import { Go } from './Go';
 import { Icon, type IconName } from './Icon';
-import { changedPages, otherPages, sitePages } from './pages';
+import { changedPages, otherPages, pageOf, sitePages } from './pages';
 import { useAdmin } from './store';
+import View from './View';
 
 /** The site itself, in a frame, showing the draft as you type. */
-function Preview({ at, onClose }: { at?: string; onClose?: () => void }) {
+function Preview({ at, hidden, onClose }: { at?: string; hidden?: boolean; onClose?: () => void }) {
   const { draft } = useAdmin();
   const frame = useRef<HTMLIFrameElement>(null);
   const room = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  // Counts, because a frame that starts again has to get the draft again.
+  const [ready, setReady] = useState(0);
+  const sent = useRef(0);
   const [wide, setWide] = useState(false);
   const [scale, setScale] = useState(0);
   const size = wide ? { w: 1280, h: 760 } : { w: 390, h: 780 };
 
   useEffect(() => {
-    const hear = (e: MessageEvent) => { if (e.origin === location.origin && e.source === frame.current?.contentWindow && e.data === 'preview-ready') setReady(true); };
+    const hear = (e: MessageEvent) => { if (e.origin === location.origin && e.data === 'preview-ready') setReady((n) => n + 1); };
     addEventListener('message', hear);
     return () => removeEventListener('message', hear);
   }, []);
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(() => frame.current?.contentWindow?.postMessage({ content: draft }, location.origin), 200);
+    const timer = setTimeout(() => frame.current?.contentWindow?.postMessage({ content: draft }, location.origin), sent.current === ready ? 150 : 0);
+    sent.current = ready;
     return () => clearTimeout(timer);
   }, [draft, ready]);
-  useEffect(() => { if (ready && at) { const t = setTimeout(() => frame.current?.contentWindow?.postMessage({ at }, location.origin), 260); return () => clearTimeout(t); } }, [at, ready, wide]);
+  useEffect(() => { if (ready && at && !hidden) { const t = setTimeout(() => frame.current?.contentWindow?.postMessage({ at }, location.origin), 60); return () => clearTimeout(t); } }, [at, ready, wide, hidden]);
   useEffect(() => {
-    const ro = new ResizeObserver(([e]) => setScale(Math.min(1, e.contentRect.width / size.w, e.contentRect.height / size.h)));
+    const ro = new ResizeObserver(([e]) => e.contentRect.width && setScale(Math.min(1, e.contentRect.width / size.w, e.contentRect.height / size.h)));
     ro.observe(room.current!);
     return () => ro.disconnect();
   }, [size.w, size.h]);
 
   return (
-    <div className="preview">
+    <div className="preview" hidden={hidden}>
       <header>
         <span>Preview</span>
         <div className="choice small" role="group" aria-label="Preview size">
@@ -54,12 +58,14 @@ function Preview({ at, onClose }: { at?: string; onClose?: () => void }) {
   );
 }
 
-export default function Shell({ unread, children }: { unread: number; children: ReactNode }) {
-  const { me, draft, live, dirty, publish, discard, publishing } = useAdmin();
+export default function Shell() {
+  const { me, data, reload, draft, live, dirty, publish, discard, publishing } = useAdmin();
   const changed = changedPages(draft, live, dirty);
   const path = usePathname();
   const slug = path.split('/')[2] ?? '';
-  const page = sitePages.find((p) => p.slug === slug);
+  const admin = me.role === 'admin';
+  const page = admin ? sitePages.find((p) => p.slug === slug) : undefined;
+  const unread = admin ? data.gigs.filter((r) => r.unread).length : 0;
   const [roomy, setRoomy] = useState(false);
   const [peek, setPeek] = useState(false);
   useEffect(() => {
@@ -71,6 +77,14 @@ export default function Shell({ unread, children }: { unread: number; children: 
   }, []);
   useEffect(() => { setPeek(false); document.querySelector('.content')?.scrollTo(0, 0); window.scrollTo(0, 0); }, [path]);
   useEffect(() => {
+    const title = pageOf(slug)?.title;
+    document.title = `${slug && title ? `${title} · ` : ''}Dallas 1pm admin`;
+    reload(15_000);
+  }, [slug, reload]);
+  // The preview starts early, once the panel itself is up, so it is there when an editor opens.
+  const [warm, setWarm] = useState(false);
+  useEffect(() => { if (!admin) return; const t = setTimeout(() => setWarm(true), 1200); return () => clearTimeout(t); }, [admin]);
+  useEffect(() => {
     if (!peek) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setPeek(false); };
     addEventListener('keydown', esc);
@@ -78,29 +92,30 @@ export default function Shell({ unread, children }: { unread: number; children: 
   }, [peek]);
 
   const item = (s: IconName | '', title: string, icon: IconName, more?: ReactNode) => (
-    <Link key={s} href={`/admin${s && `/${s}`}`} className={slug === s ? 'on' : ''} aria-current={slug === s ? 'page' : undefined}><Icon name={icon} /><span>{title}</span>{more}</Link>
+    <Go key={s} href={`/admin${s && `/${s}`}`} className={slug === s ? 'on' : ''} aria-current={slug === s ? 'page' : undefined}><Icon name={icon} /><span>{title}</span>{more}</Go>
   );
   const signOut = async () => { await api('POST', 'logout').catch(() => {}); location.href = '/admin/login'; };
 
   return (
     <div className={`shell ${slug ? 'deep' : 'top'} ${page ? 'editing' : ''}`}>
       <aside className="side">
-        <Link href="/admin" className="brand"><img src="/images/wordmark.webp" alt="Dallas 1pm" width={150} /></Link>
+        <Go href="/admin" className="brand"><img src="/images/wordmark.webp" alt="Dallas 1pm" width={150} /></Go>
         <nav aria-label="Admin">
           {item('', 'Overview', 'overview')}
           {item('gigs', 'Gigs', 'gigs', unread > 0 && <b className="badge" aria-label={`${unread} new`}>{unread}</b>)}
-          <h2>The site</h2>
-          {sitePages.map((p) => item(p.slug, p.title, p.slug, changed.includes(p) && <i className="dot" title="Not on the site yet" />))}
-          <h2>Behind the scenes</h2>
-          {otherPages.filter((p) => p.slug !== 'people' || me.role === 'owner').map((p) => item(p.slug, p.title, p.slug))}
+          {item('statistics', 'Statistics', 'statistics')}
+          {admin && <h2>The site</h2>}
+          {admin && sitePages.map((p) => item(p.slug, p.title, p.slug, changed.includes(p) && <i className="dot" title="Not on the site yet" />))}
+          {admin && <h2>Behind the scenes</h2>}
+          {otherPages.filter((p) => admin || !p.admin).map((p) => item(p.slug, p.title, p.slug))}
         </nav>
         <div className="foot"><span>{me.name}</span><button type="button" className="link" onClick={signOut}>Sign out</button></div>
       </aside>
       <div className="content">
-        {slug && <Link href="/admin" className="crumb"><Icon name="back" size={20} />Overview</Link>}
-        <main>{children}</main>
+        {slug && <Go href="/admin" className="crumb"><Icon name="back" size={20} />Overview</Go>}
+        <main><View slug={slug} /></main>
       </div>
-      {page && roomy && <Preview at={page.at} />}
+      {roomy && (page || warm) && <Preview at={page?.at} hidden={!page} />}
       {peek && !roomy && <div className="peek"><Preview at={page?.at} onClose={() => setPeek(false)} /></div>}
       {(dirty.length > 0 || (page && !roomy)) && (
         <div className={`publish ${dirty.length ? 'on' : ''}`}>

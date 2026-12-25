@@ -1,8 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Content } from '@/lib/content';
+import type { Invite, Person } from '@/lib/server/panel';
 import type { Version } from '@/lib/server/store';
 import { api, say } from './api';
 import { Dialog } from './Dialog';
@@ -16,12 +16,11 @@ const when = (at: string) => new Date(at).toLocaleString('en-GB', { day: 'numeri
 export const When = ({ at }: { at: string }) => <time dateTime={at} suppressHydrationWarning>{when(at)}</time>;
 
 export function useAct() {
-  const { toast } = useAdmin();
-  const router = useRouter();
+  const { toast, reload } = useAdmin();
   const [busy, setBusy] = useState(false);
   return { busy, async act(work: () => Promise<unknown>, done?: string) {
     setBusy(true);
-    try { await work(); if (done) toast(done); router.refresh(); return true; } catch (e) { toast(say(e), { bad: true }); return false; } finally { setBusy(false); }
+    try { await work(); if (done) toast(done); reload(); return true; } catch (e) { toast(say(e), { bad: true }); return false; } finally { setBusy(false); }
   } };
 }
 
@@ -53,26 +52,25 @@ export function History({ rows }: { rows: Version[] }) {
   );
 }
 
-type Person = { id: string; name: string; email: string; role: 'owner' | 'editor' };
-type Invite = { email: string; name: string; at: string };
-const roles = { owner: 'Can change everything and manage people', editor: 'Can change everything on the site' };
+const roles = { admin: 'Changes the site, plans the gigs and manages people', member: 'Sees the gigs and the statistics, and has their own account' };
+const called = { admin: 'Admin', member: 'Band member' };
 
 export function People({ people, invites }: { people: Person[]; invites: Invite[] }) {
   const { me, toast } = useAdmin();
   const { act, busy } = useAct();
-  const [form, setForm] = useState({ name: '', email: '', role: 'editor' });
+  const [form, setForm] = useState({ name: '', email: '', role: 'member' });
   const [link, setLink] = useState<{ url: string; name: string; reset: boolean } | null>(null);
   const [gone, setGone] = useState<Person | null>(null);
   const share = async (path: string, body: unknown, name: string, reset: boolean) => act(async () => { const r = await api<{ path: string }>('POST', path, body); setLink({ url: location.origin + r.path, name, reset }); });
   const text = link && (link.reset ? `Hi ${link.name}, choose a new password for the Dallas 1pm site here: ${link.url}` : `Hi ${link.name}, here is your access to the Dallas 1pm site. Choose a password and you are in: ${link.url}`);
   return (
     <>
-      <Card title="Who can sign in">
+      <Card title="Who can sign in" about="You cannot change your own role, so there is always an admin left.">
         <ul className="people">
           {people.map((p) => (
             <li key={p.id}>
               <div><b>{p.name}{p.id === me.id && ' (you)'}</b><span>{p.email}</span></div>
-              <label className="pick"><span className="hide">Role of {p.name}</span><select value={p.role} disabled={busy} onChange={(e) => act(() => api('PATCH', `people/${p.id}`, { role: e.target.value }), 'Role changed.')}><option value="editor">Editor</option><option value="owner">Owner</option></select></label>
+              {p.id === me.id ? <span className="role">{called[p.role]}</span> : <label className="pick"><span className="hide">Role of {p.name}</span><select value={p.role} disabled={busy} onChange={(e) => act(() => api('PATCH', `people/${p.id}`, { role: e.target.value }), `${p.name} is now ${e.target.value === 'admin' ? 'an admin' : 'a band member'}.`)}><option value="member">Band member</option><option value="admin">Admin</option></select></label>}
               {p.id !== me.id && <><button type="button" className="btn quiet" disabled={busy} onClick={() => share(`reset/${p.id}`, {}, p.name, true)}>New password</button><button type="button" className="icon" onClick={() => setGone(p)} aria-label={`Remove ${p.name}`}><Icon name="bin" /></button></>}
             </li>
           ))}
@@ -82,12 +80,12 @@ export function People({ people, invites }: { people: Person[]; invites: Invite[
         </ul>
       </Card>
       <Card title="Add someone" about="You get a link to send them, for example on WhatsApp. They choose their own password.">
-        <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (await share('people', form, form.name.trim(), false)) setForm({ name: '', email: '', role: 'editor' }); }}>
+        <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (await share('people', form, form.name.trim(), false)) setForm({ name: '', email: '', role: 'member' }); }}>
           <div className="two-up">
             <div className="field"><label htmlFor="pn">Name</label><input id="pn" required maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
             <div className="field"><label htmlFor="pe">Email address</label><input id="pe" type="email" required maxLength={200} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
           </div>
-          <div className="choice tall" role="group" aria-label="Role">{(['editor', 'owner'] as const).map((r) => <button key={r} type="button" aria-pressed={form.role === r} onClick={() => setForm({ ...form, role: r })}><b>{r === 'owner' ? 'Owner' : 'Editor'}</b><small>{roles[r]}</small></button>)}</div>
+          <div className="choice tall" role="group" aria-label="Role">{(['member', 'admin'] as const).map((r) => <button key={r} type="button" aria-pressed={form.role === r} onClick={() => setForm({ ...form, role: r })}><b>{called[r]}</b><small>{roles[r]}</small></button>)}</div>
           <button className="btn red" disabled={busy}>Make the link</button>
         </form>
       </Card>
@@ -97,7 +95,7 @@ export function People({ people, invites }: { people: Person[]; invites: Invite[
         <div className="row end wrap"><a className="btn" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(text ?? '')}`}>Send on WhatsApp</a><button type="button" className="btn red" onClick={async () => { try { await navigator.clipboard.writeText(link!.url); toast('Link copied.'); } catch { toast('Copying did not work. Select the link and copy it yourself.', { bad: true }); } }}>Copy the link</button></div>
       </Dialog>
       <Dialog open={gone !== null} onClose={() => setGone(null)} title={`Remove ${gone?.name ?? ''}?`}>
-        <p>They are signed out right away and can no longer get in. What they changed on the site stays.</p>
+        <p>They are signed out right away and can no longer get in. What they changed on the site stays. If they use the calendar link, make a new one under Email & calendars.</p>
         <div className="row end"><button type="button" className="btn" onClick={() => setGone(null)}>Cancel</button><button type="button" className="btn red" disabled={busy} onClick={async () => { if (await act(() => api('DELETE', `people/${gone!.id}`), `${gone!.name} no longer has access.`)) setGone(null); }}>Remove</button></div>
       </Dialog>
     </>
@@ -111,7 +109,7 @@ export function Account() {
   const [pass, setPass] = useState({ current: '', password: '' });
   return (
     <>
-      <Card title="Your name" about="Shown in History next to what you changed.">
+      <Card title="Your name" about={me.role === 'admin' ? 'Shown in History next to what you changed.' : 'How the others see you in here.'}>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); act(() => api('PATCH', 'account', { name }), 'Saved.'); }}>
           <div className="field"><label htmlFor="an">Name</label><input id="an" required maxLength={60} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></div>
           <button className="btn" disabled={busy || name.trim() === me.name}>Save</button>

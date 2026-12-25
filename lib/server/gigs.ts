@@ -1,6 +1,7 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { dayInWords, readGig, titleOf, today, type Gig, type GigRow, type Status } from '../gigs';
 import { Refused, sameSecret } from './auth';
 import { calendar, forGoogle, plus, type Entry } from './calendar';
@@ -41,7 +42,6 @@ export async function list(): Promise<GigRow[]> {
   const rows = await sql<Row[]>`select id, data, status, unread, created_at::text as at from bookings order by created_at desc limit 1000`;
   return rows.map((r) => ({ id: r.id, gig: readGig(r.data), status: r.status, unread: r.unread, at: r.at }));
 }
-export async function unread() { const sql = await db(); const [r] = await sql`select count(*)::int as n from bookings where unread`; return r.n as number; }
 
 /** Days with a confirmed gig, for the calendar on the site. Only the dates: the rest is nobody's business. */
 export async function taken(): Promise<string[]> {
@@ -81,6 +81,13 @@ export async function sync(force = false): Promise<{ calendar?: boolean; problem
   }
 }
 
+/** Google can take seconds, so the panel does not wait for it. If it fails, the panel says so afterwards. */
+async function soon(later: boolean): Promise<{ calendar?: boolean; problem?: string }> {
+  if (!later) return sync();
+  after(() => sync().catch((e) => console.error('Calendar not updated', e)));
+  return {};
+}
+
 export async function send(mail: { to: string[]; subject: string; text: string; replyTo?: string }) {
   const { google, key } = await settings();
   if (!google) throw new Refused(503, 'The band’s Gmail is not connected yet.');
@@ -107,7 +114,7 @@ export async function connect(input: unknown, panel: string) {
 export const disconnect = () => change({ google: null, key: '', fault: '', late: '', synced: '' });
 
 const statuses = ['new', 'talks', 'confirmed', 'off'];
-export async function save(id: string | null, input: Record<string, unknown>) {
+export async function save(id: string | null, input: Record<string, unknown>, later = false) {
   const gig = readGig(input.gig);
   const status = input.status as Status;
   if (!statuses.includes(status)) throw new Refused(400, 'Choose how far along this gig is.');
@@ -119,17 +126,17 @@ export async function save(id: string | null, input: Record<string, unknown>) {
     : await sql`insert into bookings (data, status, unread) values (${sql.json(gig)}, ${status}, false) returning id`;
   if (!row) throw new Refused(404, 'That gig is no longer there.');
   revalidatePath('/');
-  return { id: row.id as string, ...(await sync()) };
+  return { id: row.id as string, ...(await soon(later)) };
 }
-export async function remove(id: string) {
+export async function remove(id: string, later = false) {
   const sql = await db();
   if (!(await sql`delete from bookings where id = ${id} returning id`).length) throw new Refused(404, 'That gig is no longer there.');
   revalidatePath('/');
-  return sync();
+  return soon(later);
 }
 
 /** A request from the form on the site. */
-export async function request(gig: Gig) { const sql = await db(); await sql`insert into bookings (data) values (${sql.json(gig)})`; }
+export async function request(gig: Gig) { const sql = await db(); await sql`insert into bookings (data) values (${sql.json(gig)})`; await sql`insert into asked values (${today()}, 1) on conflict (day) do update set n = asked.n + 1`; }
 
 /** Tells the people on the list about a new request. A failure shows up in the panel. */
 export async function announce(gig: Gig) {

@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { dayInWords, emptyGig, isEmail, monthOf, titleOf, today, type Gig, type GigRow, type Status } from '@/lib/gigs';
 import { api } from './api';
 import { Dialog } from './Dialog';
 import { Card, Text } from './fields';
+import { Go } from './Go';
 import { Icon } from './Icon';
 import { useAct, When } from './manage';
 import { useAdmin } from './store';
@@ -13,7 +13,16 @@ import { useAdmin } from './store';
 type Synced = { calendar?: boolean; problem?: string };
 const words: Record<Status, string> = { new: 'New request', talks: 'In talks', confirmed: 'Confirmed', off: 'Not happening' };
 
-const Row = ({ row, onOpen }: { row: GigRow; onOpen: () => void }) => {
+/** New requests, what is coming up (soonest first), and what is over (latest first). */
+export function sorted(rows: GigRow[]) {
+  const now = today();
+  const done = (r: GigRow) => r.status === 'off' || (r.gig.day !== '' && r.gig.day < now);
+  const soonest = (a: GigRow, b: GigRow) => (a.gig.day || '9').localeCompare(b.gig.day || '9');
+  const known = rows.filter((r) => r.status !== 'new');
+  return { fresh: rows.filter((r) => r.status === 'new'), coming: known.filter((r) => !done(r)).sort(soonest), past: known.filter(done).sort((a, b) => soonest(b, a)) };
+}
+
+export const Row = ({ row, onOpen }: { row: GigRow; onOpen: () => void }) => {
   const { gig: g, status } = row;
   const [month, day] = g.day ? [monthOf(g.day), Number(g.day.slice(8))] : ['', '?'];
   return (
@@ -31,18 +40,13 @@ export function Gigs({ rows, linked, notify, fault, late }: { rows: GigRow[]; li
   const { act, busy } = useAct();
   const [open, setOpen] = useState<GigRow | 'add' | null>(null);
   const [old, setOld] = useState(false);
-  const now = today();
-  const fresh = rows.filter((r) => r.status === 'new');
-  const done = (r: GigRow) => r.status === 'off' || (r.gig.day !== '' && r.gig.day < now);
-  const soonest = (a: GigRow, b: GigRow) => (a.gig.day || '9').localeCompare(b.gig.day || '9');
-  const coming = rows.filter((r) => r.status !== 'new' && !done(r)).sort(soonest);
-  const past = rows.filter((r) => r.status !== 'new' && done(r)).sort((a, b) => soonest(b, a));
+  const { fresh, coming, past } = sorted(rows);
   const show = (list: GigRow[]) => <ul className="gigs">{list.map((r) => <Row key={r.id} row={r} onOpen={() => setOpen(r)} />)}</ul>;
   return (
     <>
-      {fault && <p className="note strong">The last email about a new request did not go out: {fault} <Link href="/admin/calendars">Send a test</Link></p>}
+      {fault && <p className="note strong">The last email about a new request did not go out: {fault} <Go href="/admin/calendars">Send a test</Go></p>}
       {late && <p className="note strong">The shared calendar is behind: {late} <button type="button" className="link" disabled={busy} onClick={() => act(async () => { const a = await api<Synced>('POST', 'sync'); if (a.problem) throw new Error(a.problem); }, 'The calendar is up to date.')}>Try again</button></p>}
-      {(!linked || !notify.length) && <Link href="/admin/calendars" className="alert calm"><Icon name="calendars" /><span><b>{linked ? 'Nobody gets an email about new requests yet' : 'Emails and the shared calendar are not set up yet'}</b>{linked ? 'Choose who hears about them.' : 'Connect the band’s Gmail to switch them on.'}</span><Icon name="next" /></Link>}
+      {(!linked || !notify.length) && <Go href="/admin/calendars" className="alert calm"><Icon name="calendars" /><span><b>{linked ? 'Nobody gets an email about new requests yet' : 'Emails and the shared calendar are not set up yet'}</b>{linked ? 'Choose who hears about them.' : 'Connect the band’s Gmail to switch them on.'}</span><Icon name="next" /></Go>}
       <section className="gig-part"><h2>New requests</h2>{fresh.length ? show(fresh) : <p className="muted">Nothing new. Requests from the site show up here.</p>}</section>
       <section className="gig-part"><header><h2>Coming up</h2><button type="button" className="btn" onClick={() => setOpen('add')}><Icon name="plus" size={20} />Add a gig</button></header>{coming.length ? show(coming) : <p className="muted">No gigs planned yet. Got one by phone or email? Add it here too.</p>}</section>
       {past.length > 0 && <section className="gig-part"><header><h2>Played or not happening</h2><button type="button" className="btn quiet" aria-expanded={old} onClick={() => setOld(!old)}>{old ? 'Hide' : `Show ${past.length}`}</button></header>{old && show(past)}</section>}
@@ -53,9 +57,41 @@ export function Gigs({ rows, linked, notify, fault, late }: { rows: GigRow[]; li
   );
 }
 
+/** What band members see: the same gigs, to read. */
+export function GigsToSee({ rows, feed }: { rows: GigRow[]; feed: string }) {
+  const { toast } = useAdmin();
+  const [open, setOpen] = useState<GigRow | null>(null);
+  const [old, setOld] = useState(false);
+  const { fresh, coming, past } = sorted(rows);
+  const url = () => `${location.origin}${feed}`;
+  const show = (list: GigRow[]) => <ul className="gigs">{list.map((r) => <Row key={r.id} row={{ ...r, unread: false }} onOpen={() => setOpen(r)} />)}</ul>;
+  const g = open?.gig;
+  const facts: [string, ReactNode][] = g ? [
+    ['Date', dayInWords(g.day)], ['Time', [g.start, g.end].filter(Boolean).join(' – ')], ['Venue or event', g.venue], ['City', g.city], ['Kind of event', g.kind],
+    ['Contact', g.name], ['Phone', g.phone && <a href={`tel:${g.phone.replace(/[^\d+]/g, '')}`}>{g.phone}</a>], ['Email', g.email && <a href={`mailto:${encodeURIComponent(g.email)}`}>{g.email}</a>], ['For the band', g.notes],
+  ] : [];
+  return (
+    <>
+      <section className="gig-part"><h2>Coming up</h2>{coming.length ? show(coming) : <p className="muted">No gigs planned yet.</p>}</section>
+      <section className="gig-part"><h2>New requests</h2>{fresh.length ? show(fresh) : <p className="muted">Nothing new. An admin answers the requests that come in through the site.</p>}</section>
+      {past.length > 0 && <section className="gig-part"><header><h2>Played or not happening</h2><button type="button" className="btn quiet" aria-expanded={old} onClick={() => setOld(!old)}>{old ? 'Hide' : `Show ${past.length}`}</button></header>{old && show(past)}</section>}
+      <Card title="In your own calendar" about="Confirmed gigs show up there by themselves. It can take a few hours before a change is visible.">
+        <div className="row wrap">
+          <button type="button" className="btn" onClick={() => { location.href = url().replace(/^https?/, 'webcal'); }}>Add on iPhone or Mac</button>
+          <button type="button" className="btn quiet" onClick={async () => { try { await navigator.clipboard.writeText(url()); toast('Link copied.'); } catch { toast('Copying did not work.', { bad: true }); } }}>Copy the link</button>
+        </div>
+        <small className="below">Do you use Google Calendar? Then ask an admin to share the band’s calendar with you: changes show up faster there. Keep the link within the band.</small>
+      </Card>
+      <Dialog open={open !== null} onClose={() => setOpen(null)} title={g ? titleOf(g) : ''}>
+        {open && <><p><em className={`tag ${open.status}`}>{words[open.status]}</em></p><dl className="facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>}
+      </Dialog>
+    </>
+  );
+}
+
 function Form({ row, rows, linked, onDone }: { row: GigRow | null; rows: GigRow[]; linked: boolean; onDone: () => void }) {
   const { act, busy } = useAct();
-  const { toast } = useAdmin();
+  const { toast, reload } = useAdmin();
   const [g, setG] = useState<Gig>(row?.gig ?? emptyGig);
   const [status, setStatus] = useState<Status>(row?.status ?? 'confirmed');
   const [sure, setSure] = useState(false);
@@ -70,12 +106,14 @@ function Form({ row, rows, linked, onDone }: { row: GigRow | null; rows: GigRow[
     ? !was ? `${linked ? 'This puts the gig in the shared calendar, and' : 'After this,'} nobody can request this day on the site.` : ''
     : was ? `This ${linked ? 'takes the gig out of the shared calendar and ' : ''}opens the day again on the site.` : '';
 
-  const tell = (r: Synced, saved: string) => (r.problem ? toast(`${saved} But the calendar is not up to date: ${r.problem}`, { bad: true }) : toast(r.calendar ? `${saved} The calendar is up to date.` : saved));
+  // The calendar follows in the background. A little later the list tells if that went wrong.
+  const tell = (saved: string) => { toast(saved); if (linked) setTimeout(reload, 6000); };
   const save = () => act(async () => {
-    tell(await api<Synced>(row ? 'PATCH' : 'POST', row ? `gigs/${row.id}` : 'gigs', { gig: g, status }), row ? 'Saved.' : 'Gig added.');
+    await api(row ? 'PATCH' : 'POST', row ? `gigs/${row.id}` : 'gigs', { gig: g, status, later: true });
+    tell(row ? 'Saved.' : 'Gig added.');
     onDone();
   });
-  const drop = () => act(async () => { tell(await api<Synced>('DELETE', `gigs/${row!.id}`), 'Gig deleted.'); onDone(); });
+  const drop = () => act(async () => { await api('DELETE', `gigs/${row!.id}`, { later: true }); tell('Gig deleted.'); onDone(); });
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); save(); }}>
@@ -132,7 +170,7 @@ export function Calendars({ notify, google, script, feed, fault, late }: { notif
           <div className="row wrap">
             <button type="button" className="btn" disabled={busy} onClick={() => act(() => api('POST', 'mailtest'), `Test sent to ${me.email}. Not there? Look in spam.`)}>Send me a test</button>
             <button type="button" className="btn" disabled={busy} onClick={() => act(async () => { const a = await api<Synced>('POST', 'sync'); if (a.problem) throw new Error(a.problem); }, 'The calendar is up to date.')}>Update the calendar</button>
-            {me.role === 'owner' && <button type="button" className="btn quiet" onClick={() => setAsk('unlink')}>Disconnect</button>}
+            {<button type="button" className="btn quiet" onClick={() => setAsk('unlink')}>Disconnect</button>}
           </div>
         </Card>
         : <Card title="Connect the band’s Gmail" about="It sends the emails and holds a calendar with all confirmed gigs. It is free, and you only do this once. Best done on a computer.">
@@ -148,7 +186,7 @@ export function Calendars({ notify, google, script, feed, fault, late }: { notif
               <Text label="Web app link" value={link} max={400} example="https://script.google.com/macros/s/…/exec" onChange={setLink} />
               <button className="btn red" disabled={busy || !link.trim()}>{busy ? 'Connecting…' : 'Connect'}</button>
             </form>
-          </> : <p className="muted">Only an owner of this panel can do this.</p>}
+          </> : <p className="muted">Reload this page to get the script.</p>}
         </Card>}
       <Card title="Who hears about new requests?" about="They get an email as soon as someone asks for a gig on the site. Replying to it writes back to that person.">
         <form className="stack" onSubmit={(e) => { e.preventDefault(); act(() => api('PUT', 'notify', { notify: split(who) }), 'Saved.'); }}>

@@ -1,4 +1,5 @@
 import PreviewSite from '@/components/admin/PreviewSite';
-import { pageUser } from '@/lib/server/auth';
 
-export default async function PreviewPage() { await pageUser(); return <PreviewSite />; }
+// An empty page until the editor around it hands over a draft, so it needs no sign-in and is ready at once.
+export const dynamic = 'force-static';
+export default function PreviewPage() { return <PreviewSite />; }

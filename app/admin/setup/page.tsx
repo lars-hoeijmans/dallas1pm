@@ -5,6 +5,7 @@ import { anyUsers } from '@/lib/server/auth';
 import { hasDatabase } from '@/lib/server/db';
 import { storage } from '@/lib/server/files';
 
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Set up' };
 
 export default async function Setup() {
@@ -26,7 +27,7 @@ export default async function Setup() {
   }
   return (
     <div className="adm">
-      <Gate title="Make the first account" about="This account is the owner: it can add the others." action="setup" button="Make the account" fields={[
+      <Gate title="Make the first account" about="This account is the admin: it can add the others." action="setup" button="Make the account" fields={[
         { name: 'code', label: 'Setup code', type: 'password', auto: 'off', hint: 'The ADMIN_SETUP_CODE from the Vercel project.' },
         { name: 'name', label: 'Your name', auto: 'name' },
         { name: 'email', label: 'Email address', type: 'email', auto: 'username' },

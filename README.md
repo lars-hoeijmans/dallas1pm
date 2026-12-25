@@ -43,7 +43,13 @@ Photos are kept by Vercel's CDN and hardly count.
 
 - Passwords are stored as scrypt hashes, sessions and links as SHA-256 hashes. Sessions last 30 days.
 - After 8 wrong passwords, that address has to wait 15 minutes.
-- Owners manage people and make new-password links. Editors do everything else.
+- Admins change the site, plan gigs and manage people. Band members see the gigs and the statistics, and
+  manage their own account. Nobody can change their own role, so there is always an admin left.
+- The panel loads everything once (`lib/server/panel.ts`) and draws its own pages, so moving around does not
+  wait for the server. It catches up in the background.
+- Statistics are counted in the project's own database (`lib/server/stats.ts`), without cookies or stored
+  addresses. The country, region and town come from Vercel, so they are only known on the live site.
+- `vercel.json` runs the server in Frankfurt, next to the database. Keep the two together.
 - Nobody can get in any more? Run `delete from users` in the Neon console and open `/admin/setup` again. The content stays.
 
 ### While developing

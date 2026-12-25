@@ -1,13 +1,17 @@
 import Image from 'next/image';
 import { useState, type CSSProperties } from 'react';
 import type { Group, Item } from '@/lib/content';
+import { usePreview } from '@/lib/ContentContext';
+import { countDownload } from './Count';
 
 /** Download link with the fill-and-tick feedback. */
-function DownloadButton({ href, file, withIcon }: { href: string; file: string; withIcon?: boolean }) {
+function DownloadButton({ id, href, file, withIcon }: { id: string; href: string; file: string; withIcon?: boolean }) {
+  const preview = usePreview();
   function feedback(e: React.MouseEvent<HTMLAnchorElement>) {
     const b = e.currentTarget;
     if (b.classList.contains('busy')) return;
     b.classList.add('busy');
+    if (!preview) countDownload(id);
     setTimeout(() => b.classList.add('done'), 640);
     setTimeout(() => b.classList.remove('done', 'busy'), 2600);
   }
@@ -26,7 +30,7 @@ function DownloadButton({ href, file, withIcon }: { href: string; file: string; 
   );
 }
 
-const fileLink = (f: NonNullable<Item['file']>) => ({ href: f.url, file: f.name });
+const fileLink = (id: string, f: NonNullable<Item['file']>) => ({ id, href: f.url, file: f.name });
 
 /** The last part of a file name, for the tile of a file that has no picture. */
 const extension = (name: string) => (/\.([a-z0-9]{1,5})$/i.exec(name)?.[1] ?? 'file').toUpperCase();
@@ -39,7 +43,7 @@ function Rows({ items }: { items: Item[] }) {
         <span style={{ color: '#a5aab0', fontSize: 16 }}>{f.about}</span>
       </div>
       {f.file
-        ? <div style={{ flex: '0 0 150px' }}><DownloadButton {...fileLink(f.file)} /></div>
+        ? <div style={{ flex: '0 0 150px' }}><DownloadButton {...fileLink(f.id, f.file)} /></div>
         : <span className="cond" style={{ color: '#a5aab0', fontSize: 17, whiteSpace: 'nowrap' }}>Coming soon</span>}
     </div>
   ));
@@ -66,7 +70,7 @@ function Card({ item: f, big, wide }: { item: Item; big?: boolean; wide?: boolea
           <span className="cond" style={{ fontSize: size, lineHeight: 1.25, display: 'block', fontWeight: 700 }}>{f.title}</span>
           {(big || !wide) && f.about && <span style={{ color: '#a5aab0', fontSize: wide ? 17 : 16 }}>{f.about}</span>}
         </div>
-        {f.file ? <DownloadButton {...fileLink(f.file)} withIcon={big} /> : <span className="cond" style={{ padding: '16px 14px', color: '#a5aab0', fontSize: 17 }}>Coming soon</span>}
+        {f.file ? <DownloadButton {...fileLink(f.id, f.file)} withIcon={big} /> : <span className="cond" style={{ padding: '16px 14px', color: '#a5aab0', fontSize: 17 }}>Coming soon</span>}
       </div>
     </div>
   );

@@ -6,18 +6,22 @@ import { Refused, type User } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
 import { saveToFolder, signUpload } from '@/lib/server/files';
 import * as gigs from '@/lib/server/gigs';
+import { panelData } from '@/lib/server/panel';
+import { stats } from '@/lib/server/stats';
 import * as store from '@/lib/server/store';
 import { after } from 'next/server';
 
 type Input = Record<string, unknown>;
 type Call = { request: Request; user: User; input: Input; arg: string };
-type Action = { who: 'anyone' | 'editor' | 'owner'; raw?: boolean; run: (c: Call) => Promise<unknown> };
+type Action = { who: 'anyone' | 'member' | 'admin'; raw?: boolean; run: (c: Call) => Promise<unknown> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const need = (id: string) => { if (!UUID.test(id)) throw new Refused(404, 'Not found.'); return id; };
+/** Nobody changes their own role or removes themselves, so an admin cannot lock themselves out. */
+const other = (id: string, me: User) => { if (need(id) === me.id) throw new Refused(400, 'You cannot do that to your own account. Another admin can.'); return id; };
 const email = (v: unknown) => { const e = typeof v === 'string' ? v.trim().toLowerCase() : ''; if (e.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Refused(400, 'That email address does not look right.'); return e; };
 const name = (v: unknown) => { const n = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, 60) : ''; if (!n) throw new Refused(400, 'Please fill in a name.'); return n; };
-const role = (v: unknown): auth.Role => (v === 'owner' ? 'owner' : 'editor');
+const role = (v: unknown): auth.Role => (v === 'admin' ? 'admin' : 'member');
 const sent = (v: unknown) => (typeof v === 'string' ? v.slice(0, 500) : '');
 
 /** A one-time link, valid for a week. Only its hash is kept. */
@@ -30,16 +34,20 @@ async function makeLink(kind: 'invite' | 'reset', p: { email: string; name: stri
 }
 
 /** Runs a change to the people list, and undoes it if nobody would be left in charge. */
-async function keepingAnOwner(change: (tx: Awaited<ReturnType<typeof db>>) => Promise<unknown>) {
+async function keepingAnAdmin(change: (tx: Awaited<ReturnType<typeof db>>) => Promise<unknown>) {
   const sql = await db();
   await sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(19790417)`;
     await change(tx as unknown as typeof sql);
-    if (!(await tx`select 1 from users where role = 'owner' limit 1`).length) throw new Refused(400, 'There has to be at least one owner.');
+    if (!(await tx`select 1 from users where role = 'admin' limit 1`).length) throw new Refused(400, 'There has to be at least one admin.');
   });
 }
 
 const actions: Record<string, Action> = {
+  // Everything the panel shows this person, in one go.
+  'GET panel': { who: 'member', run: ({ user }) => panelData(user) },
+  'GET stats': { who: 'member', run: ({ arg }) => stats(Number(arg)) },
+
   'POST login': { who: 'anyone', async run({ input }) {
     const address = sent(input.email).trim().toLowerCase();
     const ip = await auth.callerIp();
@@ -68,7 +76,7 @@ const actions: Record<string, Action> = {
     const id = await sql.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(19790417)`;
       if ((await tx`select 1 from users limit 1`).length) throw new Refused(403, 'Setup is already done. Please sign in.');
-      const [row] = await tx`insert into users (email, name, role, password) values (${who.email}, ${who.name}, 'owner', ${hash}) returning id`;
+      const [row] = await tx`insert into users (email, name, role, password) values (${who.email}, ${who.name}, 'admin', ${hash}) returning id`;
       return row.id as string;
     });
     await auth.startSession(id);
@@ -98,7 +106,7 @@ const actions: Record<string, Action> = {
     await auth.startSession(id);
   } },
 
-  'PUT content': { who: 'editor', async run({ input, user }) {
+  'PUT content': { who: 'admin', async run({ input, user }) {
     const given = (input.changes ?? {}) as Partial<Record<SectionKey, unknown>>;
     const keys = sectionKeys.filter((k) => Object.hasOwn(given, k));
     if (!keys.length) throw new Refused(400, 'There is nothing to publish.');
@@ -108,54 +116,54 @@ const actions: Record<string, Action> = {
     after(() => store.tidy().catch((e) => console.error('Tidying up failed', e)));
     return made;
   } },
-  'GET content': { who: 'editor', run: () => store.latest() },
-  'POST restore': { who: 'editor', async run({ input, user }) {
+  'GET content': { who: 'admin', run: () => store.latest() },
+  'POST restore': { who: 'admin', async run({ input, user }) {
     const id = Number(input.id);
     return store.publish(Number.isSafeInteger(id) && id > 0 ? await store.version(id) : readContent({}), 0, user.name, true);
   } },
 
-  'POST upload': { who: 'editor', run: ({ input }) => signUpload(input) },
-  'PUT folder': { who: 'editor', raw: true, async run({ request }) { return saveToFolder(new URL(request.url).searchParams.get('path') ?? '', request.headers.get('content-type') ?? '', await request.arrayBuffer()); } },
+  'POST upload': { who: 'admin', run: ({ input }) => signUpload(input) },
+  'PUT folder': { who: 'admin', raw: true, async run({ request }) { return saveToFolder(new URL(request.url).searchParams.get('path') ?? '', request.headers.get('content-type') ?? '', await request.arrayBuffer()); } },
 
-  'POST gigs': { who: 'editor', run: ({ input }) => gigs.save(null, input) },
-  'PATCH gigs': { who: 'editor', run: ({ arg, input }) => gigs.save(need(arg), input) },
-  'DELETE gigs': { who: 'editor', run: ({ arg }) => gigs.remove(need(arg)) },
-  'PUT notify': { who: 'editor', async run({ input, request }) {
+  'POST gigs': { who: 'admin', run: ({ input }) => gigs.save(null, input, input.later === true) },
+  'PATCH gigs': { who: 'admin', run: ({ arg, input }) => gigs.save(need(arg), input, input.later === true) },
+  'DELETE gigs': { who: 'admin', run: ({ arg, input }) => gigs.remove(need(arg), input.later === true) },
+  'PUT notify': { who: 'admin', async run({ input, request }) {
     if (!Array.isArray(input.notify) || input.notify.length > 25) throw new Refused(400, 'That is more than 25 addresses.');
     const notify = [...new Set(input.notify.map(email))];
     if (!notify.every(isEmail)) throw new Refused(400, 'That email address does not look right.');
     // The panel's own address is remembered for the link in the emails.
     await gigs.change({ notify, panel: request.headers.get('origin') ?? '' });
   } },
-  'POST feed': { who: 'editor', async run() { await gigs.feedToken(true); } },
-  'POST mailtest': { who: 'editor', async run({ user }) {
+  'POST feed': { who: 'admin', async run() { await gigs.feedToken(true); } },
+  'POST mailtest': { who: 'admin', async run({ user }) {
     await auth.throttle(`mailtest:${user.id}`, 10, 60);
     await gigs.send({ to: [user.email], subject: 'Test from the Dallas 1pm site', text: 'It works. Gig requests from the site are sent from this address.' });
     await gigs.change({ fault: '' });
   } },
-  'POST sync': { who: 'editor', run: () => gigs.sync(true) },
-  // The key in the script can send mail from the band's account, so only owners get to see it.
-  'POST google': { who: 'owner', run: ({ input, request }) => gigs.connect(input.url, request.headers.get('origin') ?? '') },
-  'DELETE google': { who: 'owner', run: () => gigs.disconnect() },
+  'POST sync': { who: 'admin', run: () => gigs.sync(true) },
+  // The key in the script can send mail from the band's account, so only admins get to see it.
+  'POST google': { who: 'admin', run: ({ input, request }) => gigs.connect(input.url, request.headers.get('origin') ?? '') },
+  'DELETE google': { who: 'admin', run: () => gigs.disconnect() },
 
-  'POST people': { who: 'owner', async run({ input }) {
+  'POST people': { who: 'admin', async run({ input }) {
     const p = { email: email(input.email), name: name(input.name), role: role(input.role) };
     const sql = await db();
     if ((await sql`select 1 from users where email = ${p.email}`).length) throw new Refused(409, 'That person already has an account.');
     return makeLink('invite', p);
   } },
-  'POST reset': { who: 'owner', async run({ arg }) {
+  'POST reset': { who: 'admin', async run({ arg }) {
     const sql = await db();
     const [u] = await sql`select id, email, name, role from users where id = ${need(arg)}`;
     if (!u) throw new Refused(404, 'That person no longer has an account.');
     return makeLink('reset', { email: u.email, name: u.name, role: u.role, userId: u.id });
   } },
-  'PATCH people': { who: 'owner', run: ({ arg, input }) => keepingAnOwner((tx) => tx`update users set role = ${role(input.role)} where id = ${need(arg)}`) },
-  'DELETE people': { who: 'owner', run: ({ arg }) => keepingAnOwner((tx) => tx`delete from users where id = ${need(arg)}`) },
-  'DELETE invites': { who: 'owner', async run({ input }) { const sql = await db(); await sql`delete from links where email = ${email(input.email)}`; } },
+  'PATCH people': { who: 'admin', run: ({ arg, input, user }) => keepingAnAdmin((tx) => tx`update users set role = ${role(input.role)} where id = ${other(arg, user)}`) },
+  'DELETE people': { who: 'admin', run: ({ arg, user }) => keepingAnAdmin((tx) => tx`delete from users where id = ${other(arg, user)}`) },
+  'DELETE invites': { who: 'admin', async run({ input }) { const sql = await db(); await sql`delete from links where email = ${email(input.email)}`; } },
 
-  'PATCH account': { who: 'editor', async run({ input, user }) { const sql = await db(); await sql`update users set name = ${name(input.name)} where id = ${user.id}`; } },
-  'POST password': { who: 'editor', async run({ input, user }) {
+  'PATCH account': { who: 'member', async run({ input, user }) { const sql = await db(); await sql`update users set name = ${name(input.name)} where id = ${user.id}`; } },
+  'POST password': { who: 'member', async run({ input, user }) {
     await auth.throttle(`password:${user.id}`, 8, 15);
     const sql = await db();
     const [row] = await sql`select password from users where id = ${user.id}`;
@@ -165,7 +173,7 @@ const actions: Record<string, Action> = {
     await sql`delete from links where user_id = ${user.id}`;
     await auth.endOtherSessions(user.id, true);
   } },
-  'POST signout-others': { who: 'editor', run: ({ user }) => auth.endOtherSessions(user.id, true) },
+  'POST signout-others': { who: 'member', run: ({ user }) => auth.endOtherSessions(user.id, true) },
 };
 
 /** Changes are only taken from the panel's own pages, never from another website. */
@@ -185,7 +193,7 @@ async function handle(request: Request, { params }: { params: Promise<{ path: st
     if (!sameSite(request)) throw new Refused(403, 'This request did not come from the admin panel.');
     const user = action.who === 'anyone' ? null : await auth.currentUser();
     if (action.who !== 'anyone' && !user) throw new Refused(401, 'You have been signed out. Sign in again to go on.');
-    if (action.who === 'owner' && user!.role !== 'owner') throw new Refused(403, 'Only an owner can do that.');
+    if (action.who === 'admin' && user!.role !== 'admin') throw new Refused(403, 'Only an admin can do that.');
     let input: Input = {};
     if (!action.raw && request.method !== 'GET') {
       const body = await request.text();

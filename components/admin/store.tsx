@@ -1,18 +1,20 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { readContent, sectionKeys, type Content, type SectionKey } from '@/lib/content';
+import type { PanelData } from '@/lib/server/panel';
 import { ApiError, api, say } from './api';
 import { Dialog } from './Dialog';
 import type { Storage } from './upload';
 
-type Me = { id: string; email: string; name: string; role: 'owner' | 'editor' };
 type Toast = { id: number; text: string; bad?: boolean; action?: { label: string; run: () => void } };
 type Saved = { base: number; changes: Partial<Content> };
 
 type Admin = {
-  me: Me;
+  me: PanelData['me'];
+  /** What the server last told us. Shown at once; `reload` brings it up to date in the background. */
+  data: PanelData;
+  reload: (olderThan?: number) => Promise<void>;
   storage: Storage;
   /** Goes up when the draft is replaced as a whole, so the fields start again. */
   epoch: number;
@@ -33,8 +35,11 @@ export const useAdmin = () => useContext(Ctx)!;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Holds what is live and what you are working on, on every page of the panel. */
-export function AdminProvider({ me, storage, live, id, children }: { me: Me; storage: Storage; live: Content; id: number; children: ReactNode }) {
-  const router = useRouter();
+export function AdminProvider({ first, storage, children }: { first: PanelData; storage: Storage; children: ReactNode }) {
+  const [data, setData] = useState(first);
+  const { me } = data;
+  const { content: live, version: id } = first;
+  const editing = me.role === 'admin';
   const [base, setBase] = useState({ content: live, id });
   const [draft, setDraft] = useState(live);
   const [epoch, setEpoch] = useState(0);
@@ -47,7 +52,7 @@ export function AdminProvider({ me, storage, live, id, children }: { me: Me; sto
   const key = `d1pm-draft-${me.id}`;
   const loaded = useRef(false);
 
-  const dirty = useMemo(() => sectionKeys.filter((k) => !same(draft[k], base.content[k])), [draft, base]);
+  const dirty = useMemo(() => (editing ? sectionKeys.filter((k) => !same(draft[k], base.content[k])) : []), [draft, base, editing]);
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
 
@@ -57,8 +62,26 @@ export function AdminProvider({ me, storage, live, id, children }: { me: Me; sto
     setTimeout(() => setToasts((all) => all.filter((x) => x.id !== t.id)), more?.bad || more?.action?.label === 'Undo' ? 9000 : 5000);
   }, []);
 
+  const asked = useRef({ n: 0, at: Date.now() });
+  const reload = useCallback(async (olderThan = 0) => {
+    if (Date.now() - asked.current.at < olderThan) return;
+    const n = ++asked.current.n;
+    asked.current.at = Date.now();
+    try {
+      const now = await api<PanelData>('GET', 'panel');
+      if (n === asked.current.n) setData(now);
+    } catch (e) { if (e instanceof ApiError && e.status === 401 && !dirtyRef.current.length) location.href = '/admin/login'; }
+  }, []);
+  // Others work here too, so coming back to the panel brings in what they did.
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === 'visible') reload(10_000); };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [reload]);
+
   // Unpublished work survives a closed tab or a phone that reloads the page.
   useEffect(() => {
+    if (!editing) return;
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Saved | null;
       if (saved?.changes) {
@@ -94,7 +117,7 @@ export function AdminProvider({ me, storage, live, id, children }: { me: Me; sto
 
   const set = useCallback<Admin['set']>((k, value) => setDraft((d) => ({ ...d, [k]: typeof value === 'function' ? (value as (old: Content[typeof k]) => Content[typeof k])(d[k]) : value })), []);
 
-  const adopt = useCallback((content: Content, newId: number) => { setBase({ content, id: newId }); setDraft(content); setEpoch((n) => n + 1); router.refresh(); }, [router]);
+  const adopt = useCallback((content: Content, newId: number) => { setBase({ content, id: newId }); setDraft(content); setEpoch((n) => n + 1); reload(); }, [reload]);
 
   async function send(force: boolean) {
     const was = latest.current;
@@ -108,7 +131,7 @@ export function AdminProvider({ me, storage, live, id, children }: { me: Me; sto
       setDraft((d) => Object.fromEntries(sectionKeys.map((k) => [k, same(d[k], was.draft[k]) ? made.content[k] : d[k]])) as Content);
       setBase(made);
       toast('Published. The site is up to date.', { action: { label: 'View site', run: () => window.open('/admin/live', '_blank') } });
-      router.refresh();
+      reload();
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setClash(e.message);
       else if (e instanceof ApiError && e.status === 401) toast(`${e.message} Your changes are kept.`, { bad: true, action: { label: 'Sign in', run: () => { dirtyRef.current = []; location.href = '/admin/login'; } } });
@@ -121,7 +144,7 @@ export function AdminProvider({ me, storage, live, id, children }: { me: Me; sto
     try { const now = await api<{ id: number; content: Content }>('GET', 'content'); setClash(null); adopt(now.content, now.id); } catch (e) { toast(say(e), { bad: true }); }
   }
 
-  const value: Admin = { me, storage, epoch, live: base.content, draft, dirty, publishing, set, publish: () => send(false), discard: () => setAsking(true), adopt, toast };
+  const value: Admin = { me, data, reload, storage, epoch, live: base.content, draft, dirty, publishing, set, publish: () => send(false), discard: () => setAsking(true), adopt, toast };
   return (
     <Ctx.Provider value={value}>
       {children}

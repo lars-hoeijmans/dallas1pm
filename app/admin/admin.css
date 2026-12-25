@@ -166,3 +166,21 @@
 .adm .error{background:#43191d;border-radius:10px;padding:12px 14px;color:#ffc9cb}
 .adm .steps{display:grid;gap:14px;margin-top:26px!important}.adm .steps li{display:flex;gap:14px;align-items:flex-start}.adm .steps i{width:22px;height:22px;border-radius:50%;border:2px solid var(--amber);flex:none;margin-top:2px}.adm .steps .done{color:var(--soft)}.adm .steps .done i{background:var(--green);border-color:var(--green)}
 @media (prefers-reduced-motion:reduce){.adm *{animation:none!important;transition:none!important}}
+
+/* statistics */
+.adm [hidden]{display:none!important}
+/* Out of sight but drawn, so opening an editor shows it at once. */
+.adm .preview[hidden]{display:flex!important;position:fixed;left:0;top:0;width:480px;height:860px;visibility:hidden;pointer-events:none;z-index:-1}
+.adm .numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:26px}.adm .gig-part .numbers{margin:0}
+.adm .numbers div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.adm .numbers dt{color:var(--soft);font-size:15px}.adm .numbers dd{font-size:32px;line-height:1.2;font-weight:500}
+@media (min-width:600px){.adm .numbers{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.adm .period{margin-bottom:18px}
+.adm .plot{position:relative;height:190px;margin:12px 0 0 38px;border-radius:4px}
+.adm .mark{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--line)}.adm .mark small{position:absolute;right:100%;margin-right:8px;top:0;transform:translateY(-50%);font-style:normal;font-size:14px;line-height:1}
+.adm .cols{position:absolute;inset:0;display:flex}.adm .cols span{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}.adm .cols b{width:100%;max-width:24px;background:#d8484f;border-radius:4px 4px 0 0}.adm .cols .on{background:rgba(255,255,255,.06)}.adm .cols .on b{background:#ee6b71}
+.adm .tip{position:absolute;bottom:calc(100% - 26px);transform:translateX(-50%);background:#f0ece8;color:#1b191b;border-radius:8px;padding:6px 12px;font-size:15px;line-height:1.35;text-align:center;pointer-events:none;white-space:nowrap}.adm .tip b{display:block}
+.adm .bars{margin:0;position:relative}.adm .places{margin-top:12px!important}.adm .bars figcaption{display:flex;justify-content:space-between;color:var(--soft);font-size:14px;margin:8px 0 0 38px}
+.adm .ranking{display:grid;gap:12px}.adm .ranking+.btn{margin-top:14px}.adm .ranking li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:baseline}.adm .ranking span{overflow-wrap:anywhere}.adm .ranking small{margin-left:8px}
+.adm .ranking li>i{grid-column:1/-1;height:6px;border-radius:0 4px 4px 0;background:#141315;overflow:hidden}.adm .ranking li>i i{display:block;height:100%;min-width:3px;background:#d8484f;border-radius:0 4px 4px 0}
+.adm .facts{display:grid;gap:12px;margin-top:14px}.adm .facts dt{color:var(--soft);font-size:15px}.adm .facts dd{white-space:pre-line;overflow-wrap:anywhere}.adm .facts a{text-decoration:underline;text-underline-offset:3px}
+.adm .role{color:var(--soft);padding:0 12px}

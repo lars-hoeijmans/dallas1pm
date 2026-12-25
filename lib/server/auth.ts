@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { db, hasDatabase } from './db';
 
-export type Role = 'owner' | 'editor';
+/** Admins change the site, plan the gigs and manage people. Members can look, and manage their own account. */
+export type Role = 'admin' | 'member';
 export type User = { id: string; email: string; name: string; role: Role };
 
 const secure = process.env.NODE_ENV === 'production' && process.env.ADMIN_INSECURE_COOKIE !== '1';

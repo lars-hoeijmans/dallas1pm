@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Site from '@/components/Site';
+import Count from '@/components/shared/Count';
 import { ContentProvider } from '@/lib/ContentContext';
 import { taken } from '@/lib/server/gigs';
 import { siteContent } from '@/lib/server/store';
@@ -20,5 +21,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
   const [content, days] = await Promise.all([siteContent(), taken()]);
-  return <ContentProvider content={content} taken={days}><Site /></ContentProvider>;
+  return <ContentProvider content={content} taken={days}><Site /><Count /></ContentProvider>;
 }

@@ -35,7 +35,8 @@ Without a database the site shows the content in `lib/content.ts` and the panel 
 ### Free limits
 
 Neon's free plan gives this project 5 GB of files and 5 GB of traffic a month. Past the traffic limit the database
-stops too until the next month, so the panel takes files up to 100 MB and long videos belong on YouTube.
+stops too until the next month, so files have a limit (`lib/uploads.ts`) and long videos belong on YouTube.
+Pictures on the site are made small and saved as WebP in the browser before they are sent; downloads stay as they are.
 Photos are kept by Vercel's CDN and hardly count.
 
 ### Sign-in

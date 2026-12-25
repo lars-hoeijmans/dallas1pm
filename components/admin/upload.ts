@@ -1,43 +1,36 @@
 import type { Img } from '@/lib/content';
+import { ending, endings, ruleFor, type Kind } from '@/lib/uploads';
 import { api } from './api';
 
 export type Storage = 'bucket' | 'folder' | 'none';
-export type Kind = 'image' | 'audio' | 'video' | 'file';
 type Progress = (percent: number) => void;
 
 const MB = 1024 * 1024;
-const LIMIT: Record<Kind, number> = { image: 25, audio: 100, video: 100, file: 100 };
-const TYPES: Record<string, string> = {
-  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', tif: 'image/tiff', tiff: 'image/tiff', pdf: 'application/pdf', zip: 'application/zip',
-  eps: 'application/postscript', ai: 'application/postscript', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime',
-};
 export const ACCEPT: Record<Kind, string> = {
   image: 'image/jpeg,image/png,image/webp',
-  audio: '.mp3,.m4a,.wav,.ogg,.flac,audio/*',
+  audio: `${endings('audio').map((e) => `.${e}`).join(',')},audio/*`,
   video: 'video/mp4,video/webm,video/quicktime',
-  file: Object.keys(TYPES).map((e) => `.${e}`).join(','),
+  file: endings('file').map((e) => `.${e}`).join(','),
 };
-const ending = (name: string) => /\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase() ?? '';
 
 export const sizeOf = (bytes: number) => (bytes >= MB ? `${(bytes / MB).toFixed(bytes >= 10 * MB ? 0 : 1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 /** Sends one file straight to storage and returns its address. */
 export async function put(storage: Storage, kind: Kind, file: Blob, name: string, onProgress: Progress = () => {}, signal?: AbortSignal): Promise<string> {
   if (storage === 'none') throw new Error('File storage is not connected yet, so files cannot be added.');
-  if (file.size > LIMIT[kind] * MB) throw new Error(`That file is ${sizeOf(file.size)}. The most this can take is ${LIMIT[kind]} MB.`);
-  const contentType = TYPES[ending(name)];
-  if (!contentType) throw new Error('This kind of file cannot be used here.');
+  const rule = ruleFor(kind, name);
+  if (!rule) throw new Error(kind === 'file' ? 'Downloads can be photos (JPG, PNG, WebP), SVG, PDF, video or MP3.' : 'This kind of file cannot be used here.');
+  if (file.size > rule.mb * MB) throw new Error(`That file is ${sizeOf(file.size)}. The most this can take is ${rule.mb} MB.`);
   const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join('');
   const safe = name.normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/-{2,}/g, '-').replace(/^[-.]+/, '').slice(-100) || 'file';
   const path = `${kind}/${id}/${safe}`;
   const lost = 'The upload did not go through. Check your connection and try again.';
-  const to = storage === 'bucket' ? (await api<{ url: string }>('POST', 'upload', { path, type: contentType, size: file.size })).url : `/api/admin/folder?path=${encodeURIComponent(path)}`;
+  const to = storage === 'bucket' ? (await api<{ url: string }>('POST', 'upload', { path, type: rule.type, size: file.size })).url : `/api/admin/folder?path=${encodeURIComponent(path)}`;
   signal?.throwIfAborted();
   await new Promise<void>((ok, fail) => {
     const x = new XMLHttpRequest();
     x.open('PUT', to);
-    x.setRequestHeader('Content-Type', contentType);
+    x.setRequestHeader('Content-Type', rule.type);
     x.upload.onprogress = (e) => onProgress((e.loaded / e.total) * 100);
     x.onload = () => (x.status === 200 ? ok() : fail(new Error(lost)));
     x.onerror = () => fail(new Error(lost));
@@ -48,8 +41,25 @@ export async function put(storage: Storage, kind: Kind, file: Blob, name: string
   return `/media/${path}`;
 }
 
+const UNREADABLE = 'This picture cannot be opened. Save it as a JPG or PNG and try again.';
 export async function openImage(file: Blob): Promise<ImageBitmap> {
-  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw new Error('This picture cannot be opened. Save it as a JPG or PNG and try again.'); }
+  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw new Error(UNREADABLE); }
+}
+
+/** Draws an SVG at a good size. Some have no size of their own, which not every browser can draw. */
+async function openSvg(file: Blob): Promise<ImageBitmap> {
+  const svg = new DOMParser().parseFromString(await file.text(), 'image/svg+xml').documentElement;
+  const own = [parseFloat(svg.getAttribute('width') ?? ''), parseFloat(svg.getAttribute('height') ?? '')];
+  const view = (svg.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number);
+  const [w, h] = view.length === 4 && view[2] > 0 && view[3] > 0 ? view.slice(2) : own;
+  if (svg.nodeName !== 'svg' || !(w > 0 && h > 0)) throw new Error('This SVG cannot be opened. Export it again and try once more.');
+  if (view.length !== 4) svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const k = 1400 / Math.max(w, h);
+  svg.setAttribute('width', String(Math.round(w * k)));
+  svg.setAttribute('height', String(Math.round(h * k)));
+  const el = new Image();
+  el.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
+  try { await el.decode(); return await createImageBitmap(el); } catch { throw new Error(UNREADABLE); } finally { URL.revokeObjectURL(el.src); }
 }
 
 /** Whether parts of the picture are see-through, as in a logo or a cut-out. */
@@ -62,8 +72,17 @@ export function seeThrough(picture: CanvasImageSource) {
   return clear > 40;
 }
 
+/** Packs a picture as WebP. Safari cannot do that itself, so it gets a converter. */
+async function pack(canvas: HTMLCanvasElement, format: 'webp' | 'jpeg'): Promise<Blob> {
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, `image/${format}`, format === 'webp' ? 0.82 : 0.86));
+  if (!blob) throw new Error('This picture is too large for this device. Try a smaller version.');
+  if (blob.type === `image/${format}`) return blob;
+  const { default: encode } = await import('@jsquash/webp/encode');
+  return new Blob([await encode(canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height), { quality: 82 })], { type: 'image/webp' });
+}
+
 /** Draws part of a picture at a sensible size for the web and packs it small. */
-export async function render(picture: ImageBitmap, box: { x: number; y: number; w: number; h: number }, width: number, alpha: boolean): Promise<{ blob: Blob; w: number; h: number; ext: string }> {
+export async function render(picture: ImageBitmap, box: { x: number; y: number; w: number; h: number }, width: number, format: 'webp' | 'jpeg' = 'webp'): Promise<{ blob: Blob; w: number; h: number; ext: string }> {
   const w = Math.round(Math.min(width, box.w));
   const h = Math.round((w * box.h) / box.w);
   const canvas = document.createElement('canvas');
@@ -71,19 +90,18 @@ export async function render(picture: ImageBitmap, box: { x: number; y: number; 
   canvas.height = h;
   const c = canvas.getContext('2d')!;
   c.imageSmoothingQuality = 'high';
+  if (format === 'jpeg') { c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, w, h); }
   c.drawImage(picture, box.x, box.y, box.w, box.h, 0, 0, w, h);
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, alpha ? 'image/webp' : 'image/jpeg', 0.88));
-  if (!blob) throw new Error('This picture is too large for this device. Try a smaller version.');
-  return { blob, w, h, ext: { 'image/webp': 'webp', 'image/png': 'png' }[blob.type] ?? 'jpg' };
+  return { blob: await pack(canvas, format), w, h, ext: format === 'webp' ? 'webp' : 'jpg' };
 }
 
 const base = (name: string) => name.replace(/\.[^.]*$/, '');
 
 /** Resizes and uploads a whole picture. */
 export async function putImage(storage: Storage, file: Blob, name: string, onProgress?: Progress, width = 2000): Promise<Img & { alpha: boolean }> {
-  const picture = await openImage(file);
+  const picture = await (ending(name) === 'svg' ? openSvg(file) : openImage(file));
   const alpha = seeThrough(picture);
-  const r = await render(picture, { x: 0, y: 0, w: picture.width, h: picture.height }, width, alpha);
+  const r = await render(picture, { x: 0, y: 0, w: picture.width, h: picture.height }, width);
   picture.close();
   return { url: await put(storage, 'image', r.blob, `${base(name)}.${r.ext}`, onProgress), w: r.w, h: r.h, alpha };
 }

@@ -7,6 +7,7 @@ import { Card, freshId, List, Photo, Picker, Switch, Text, useUpload } from './f
 import { Icon } from './Icon';
 import { useAdmin } from './store';
 import { put, putImage, readAudio, readVideo, sizeOf } from './upload';
+import { ruleFor } from '@/lib/uploads';
 
 /** A section of the draft, and a way to change part of it. */
 function useSection<K extends 'hero' | 'video' | 'contact' | 'general' | 'downloads'>(key: K) {
@@ -187,13 +188,14 @@ function FileItem({ item, cards, change }: { item: Item; cards: boolean; change:
   const { storage } = useAdmin();
   const up = useUpload();
   const upload = (file: File) => up.run(async (progress, signal) => {
-    const picture = /^image\/(jpeg|png|webp)$/.test(file.type);
+    const type = ruleFor('file', file.name)?.type ?? '';
+    const picture = type.startsWith('image/');
     const url = await put(storage, 'file', file, file.name, (p) => progress(picture ? p * 0.8 : p), signal);
-    const part: Partial<Item> = { file: { url, name: file.name, size: file.size, type: file.type } };
+    const part: Partial<Item> = { file: { url, name: file.name, size: file.size, type } };
     // Visitors download the original; the site shows a smaller copy.
     if (picture) { const { alpha, ...preview } = await putImage(storage, file, file.name, (p) => progress(80 + p * 0.2), 1400); part.preview = preview; part.fit = alpha ? 'contain' : 'cover'; } else part.preview = null;
     if (!item.title) part.title = file.name.replace(/\.[^.]*$/, '').replace(/[_-]+/g, ' ').slice(0, 50);
-    if (!item.about || /^(PNG|JPG|WEBP|PDF|ZIP|MP3|WAV)\b/.test(item.about)) part.about = `${(/\.([a-z0-9]+)$/i.exec(file.name)?.[1] ?? '').toUpperCase().replace('JPEG', 'JPG')}, ${sizeOf(file.size)}`;
+    if (!item.about || /^(PNG|JPG|WEBP|SVG|PDF|MP3|MP4|MOV|WEBM)\b/.test(item.about)) part.about = `${(/\.([a-z0-9]+)$/i.exec(file.name)?.[1] ?? '').toUpperCase().replace('JPEG', 'JPG')}, ${sizeOf(file.size)}`;
     change(part);
   });
   return (
@@ -225,6 +227,7 @@ function Downloads() {
       <Card>
         <div className="choice" role="group" aria-label="Group">{downloads.groups.map((g, i) => <button key={g.id} type="button" aria-pressed={open === i} onClick={() => setOpen(i)}>{g.name || `Group ${i + 1}`} <span className="muted">{g.items.length}</span></button>)}</div>
         <Text key={group.id} label="Name of this group" value={group.name} max={18} onChange={(name) => edit({ name })} hint={group.look === 'cards' ? 'Shown as pictures. The first one is the largest.' : 'Shown as a list of files. An empty group is not shown.'} />
+        <small>Photos (JPG, PNG, WebP) and SVG can be up to 15 MB, PDF and MP3 up to 50 MB, video up to 100 MB. Visitors get exactly the file you add.</small>
         <List<Item> key={`l${group.id}`} items={group.items} onChange={(items) => edit({ items })} max={24} noun="Download" name={(f) => f.title} add={group.look === 'cards' ? 'Add a logo or photo' : 'Add a file'} make={() => ({ id: freshId(), title: '', about: '', file: null, preview: null, fit: 'cover' })}>
           {(f, part) => <FileItem item={f} cards={group.look === 'cards'} change={part} />}
         </List>
@@ -260,7 +263,7 @@ function Sharing() {
     <>
       <Card title="When someone shares the link">
         <div className="share"><img src={general.share.url} alt="" /><div><b>{general.title}</b><span>{general.description}</span></div></div>
-        <Photo label="Picture" button="Change picture" value={null} shape={1200 / 630} width={1200} onChange={(share) => share && change({ share })} hint="WhatsApp and Facebook remember the old picture for a while." />
+        <Photo label="Picture" button="Change picture" value={null} shape={1200 / 630} width={1200} format="jpeg" onChange={(share) => share && change({ share })} hint="WhatsApp and Facebook remember the old picture for a while." />
       </Card>
       <Card title="Words">
         <Text label="Site title" value={general.title} max={80} onChange={(title) => change({ title })} hint="The name in Google and in the browser tab." />

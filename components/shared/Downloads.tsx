@@ -26,7 +26,6 @@ function DownloadButton({ href, file, withIcon }: { href: string; file: string; 
   );
 }
 
-/** Files on Vercel's storage only save under their own name when asked to. */
 const fileLink = (f: NonNullable<Item['file']>) => ({ href: f.url, file: f.name });
 
 /** The last part of a file name, for the tile of a file that has no picture. */

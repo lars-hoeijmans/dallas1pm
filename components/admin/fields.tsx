@@ -6,7 +6,8 @@ import { say } from './api';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
 import { useAdmin } from './store';
-import { ACCEPT, openImage, put, putImage, render, seeThrough, type Kind } from './upload';
+import type { Kind } from '@/lib/uploads';
+import { ACCEPT, openImage, put, putImage, render } from './upload';
 
 type TextProps = { label: string; value: string; onChange: (v: string) => void; max: number; hint?: ReactNode; example?: string; rows?: number; type?: 'text' | 'email' | 'tel' | 'url' };
 
@@ -71,9 +72,11 @@ type PhotoProps = {
   label: string; value: Img | null; onChange: (v: Img | null, info?: { alpha: boolean }) => void; hint?: ReactNode;
   /** Width divided by height, when the site needs a fixed shape. Opens the crop window. */
   shape?: number; width?: number; button?: string; clear?: string; checkCutout?: boolean;
+  /** Link previews in chat apps are safest as JPG. Everything on the site is WebP. */
+  format?: 'webp' | 'jpeg';
 };
 
-export function Photo({ label, value, onChange, hint, shape, width = 2000, button, clear, checkCutout }: PhotoProps) {
+export function Photo({ label, value, onChange, hint, shape, width = 2000, button, clear, checkCutout, format }: PhotoProps) {
   const { storage, toast } = useAdmin();
   const up = useUpload();
   const [crop, setCrop] = useState<{ picture: ImageBitmap; name: string } | null>(null);
@@ -88,8 +91,9 @@ export function Photo({ label, value, onChange, hint, shape, width = 2000, butto
     const { picture, name } = crop!;
     setCrop(null);
     up.run(async (progress) => {
-      const r = await render(picture, box, width, seeThrough(picture));
+      const r = await render(picture, box, width, format);
       const url = await put(storage, 'image', r.blob, `${name.replace(/\.[^.]*$/, '')}.${r.ext}`, progress);
+      picture.close();
       onChange({ url, w: r.w, h: r.h });
     });
   };

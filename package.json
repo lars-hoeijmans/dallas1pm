@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@jsquash/webp": "^1.5.0",
     "aws4fetch": "^1.0.20",
     "next": "^16.5.3",
     "postgres": "^4.3.0",

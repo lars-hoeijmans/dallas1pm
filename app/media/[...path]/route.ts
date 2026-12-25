@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
   if (!file.startsWith(root + path.sep)) return new Response('Not found', { status: 404 });
   const s = await stat(file).catch(() => null);
   if (!s?.isFile()) return new Response('Not found', { status: 404 });
-  const headers: Record<string, string> = { 'Content-Type': types[file.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff' };
+  const headers: Record<string, string> = { 'Content-Type': types[file.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff', ...(file.startsWith(path.join(root, 'file') + path.sep) && { 'Content-Disposition': 'attachment' }) };
   const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') ?? '');
   const from = range ? Number(range[1]) : 0;
   const to = range?.[2] ? Math.min(Number(range[2]), s.size - 1) : s.size - 1;

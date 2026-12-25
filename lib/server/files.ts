@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { AwsV4Signer } from 'aws4fetch';
+import { ruleFor, type Kind } from '../uploads';
 import { Refused } from './auth';
 
 /**
@@ -47,28 +48,21 @@ function prepare() {
 }
 
 const MB = 1024 * 1024;
-const kinds: Record<string, { types: string[]; max: number }> = {
-  image: { types: ['image/jpeg', 'image/png', 'image/webp'], max: 25 * MB },
-  audio: { types: ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/flac'], max: 100 * MB },
-  video: { types: ['video/mp4', 'video/webm', 'video/quicktime'], max: 100 * MB },
-  file: { types: ['image/jpeg', 'image/png', 'image/webp', 'image/tiff', 'application/pdf', 'application/zip', 'application/x-zip-compressed', 'application/postscript', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/plain', 'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/x-m4a', 'video/mp4', 'application/octet-stream'], max: 100 * MB },
-};
 const PATH = /^(image|audio|video|file)\/[a-z0-9]{10,}\/[a-zA-Z0-9._-]{1,120}$/;
 
-function rules(pathname: string) {
-  const m = PATH.exec(pathname);
-  if (!m || /\.(html?|svg|xml|js|mjs|xhtml)$/i.test(pathname)) throw new Refused(400, 'That kind of file cannot be used here.');
-  return kinds[m[1]];
+function check(pathname: string, type: string, size: number) {
+  const kind = PATH.exec(pathname)?.[1] as Kind | undefined;
+  const rule = kind && ruleFor(kind, pathname);
+  if (!rule || rule.type !== type) throw new Refused(400, 'That kind of file cannot be used here.');
+  if (!Number.isSafeInteger(size) || size < 1) throw new Refused(400, 'That file is empty.');
+  if (size > rule.mb * MB) throw new Refused(400, `That file is too large. The most this can take is ${rule.mb} MB.`);
 }
 
 /** Gives the browser a short-lived address it can upload this one file to. The caller has already checked who is asking. */
 export async function signUpload(input: { path?: unknown; type?: unknown; size?: unknown }) {
   if (storage !== 'bucket') throw new Refused(404, 'Not available.');
   const pathname = String(input.path), type = String(input.type), size = Number(input.size);
-  const { types, max } = rules(pathname);
-  if (!types.includes(type)) throw new Refused(400, 'That kind of file cannot be used here.');
-  if (!Number.isSafeInteger(size) || size < 1) throw new Refused(400, 'That file is empty.');
-  if (size > max) throw new Refused(400, 'That file is too large.');
+  check(pathname, type, size);
   try { await prepare(); } catch (e) { console.error('File storage', e); throw new Refused(502, 'The file storage does not answer. Try again in a few minutes.'); }
   return { url: await presign('PUT', `${bucket}/${pathname}`, 2 * 3600, { 'content-type': type, 'content-length': String(size) }) };
 }
@@ -99,9 +93,7 @@ export async function serve(pathname: string): Promise<Response> {
 
 export async function saveToFolder(pathname: string, type: string, data: ArrayBuffer) {
   if (storage !== 'folder') throw new Refused(404, 'Not available.');
-  const { types, max } = rules(pathname);
-  if (!types.includes(type.split(';')[0])) throw new Refused(400, 'That kind of file cannot be used here.');
-  if (data.byteLength > max) throw new Refused(400, 'That file is too large.');
+  check(pathname, type, data.byteLength);
   const target = path.join(mediaDir, pathname);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, Buffer.from(data));

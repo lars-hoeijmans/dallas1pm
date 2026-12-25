@@ -1,19 +1,27 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
-import { dayInWords, readGig, titleOf, today, type Gig, type GigRow, type Notify, type Status } from '../gigs';
+import { dayInWords, readGig, titleOf, today, type Gig, type GigRow, type Status } from '../gigs';
 import { Refused, sameSecret } from './auth';
-import { calendar, invitation, type Entry } from './calendar';
+import { calendar, forGoogle, plus, type Entry } from './calendar';
 import { db, hasDatabase } from './db';
-import { hasMail, send, sender } from './mail';
+import { ask, scriptUrl, type Google } from './google';
 
-type Settings = Notify & { feed: string; panel: string; fault: string };
-type Row = { id: string; data: unknown; status: Status; unread: boolean; at: string; seq: number; invited: string[]; sent: Gig | null };
+type Settings = {
+  /** Who hears about new requests. */
+  notify: string[]; feed: string; panel: string;
+  google: Google | null; key: string;
+  /** What went wrong last: with an email about a request, and with the calendar. Empty when all is well. */
+  fault: string; late: string;
+  /** The gigs the calendar was last given. */
+  synced: string;
+};
+type Row = { id: string; data: unknown; status: Status; unread: boolean; at: string };
 
 export async function settings(): Promise<Settings> {
   const sql = await db();
   const [row] = await sql`select value from settings where key = 'gigs'`;
-  return { notify: [], band: [], feed: '', panel: '', fault: '', ...row?.value };
+  return { notify: [], feed: '', panel: '', google: null, key: '', fault: '', late: '', synced: '', ...row?.value };
 }
 export async function change(part: Partial<Settings>) {
   const sql = await db();
@@ -28,75 +36,75 @@ export async function feedToken(renew = false) {
   return feed;
 }
 
-// What people see in their calendar. Only a change in this is worth a new message.
-const shown = ({ own, email, ...g }: Gig): Gig => ({ ...g, own: '', email: '' });
-const same = (a: Gig | null, b: Gig) => Boolean(a) && (Object.keys(b) as (keyof Gig)[]).every((k) => a![k] === b[k]);
-const less = (a: string[], b: string[]) => a.filter((x) => !b.includes(x));
-
-async function rowOf(id: string): Promise<Row> {
-  const sql = await db();
-  const [row] = await sql<Row[]>`select id, data, status, unread, created_at::text as at, seq, invited, sent from bookings where id = ${id}`;
-  if (!row) throw new Refused(404, 'That gig is no longer there.');
-  return row;
-}
-
-/** Whether the band's calendars are behind on this gig. */
-function behind(r: Row, band: string[]) {
-  const gig = readGig(r.data);
-  if (gig.day && gig.day < today()) return false;
-  if (r.status !== 'confirmed') return r.invited.length > 0;
-  return less(band, r.invited).length > 0 || less(r.invited, band).length > 0 || (r.invited.length > 0 && !same(r.sent, shown(gig)));
-}
-
 export async function list(): Promise<GigRow[]> {
   const sql = await db();
-  const { band } = await settings();
-  const rows = await sql<Row[]>`select id, data, status, unread, created_at::text as at, seq, invited, sent from bookings order by created_at desc limit 1000`;
-  return rows.map((r) => ({ id: r.id, gig: readGig(r.data), status: r.status, unread: r.unread, at: r.at, invited: r.invited, waiting: behind(r, band) }));
+  const rows = await sql<Row[]>`select id, data, status, unread, created_at::text as at from bookings order by created_at desc limit 1000`;
+  return rows.map((r) => ({ id: r.id, gig: readGig(r.data), status: r.status, unread: r.unread, at: r.at }));
 }
 export async function unread() { const sql = await db(); const [r] = await sql`select count(*)::int as n from bookings where unread`; return r.n as number; }
 
 /** Days with a confirmed gig, for the calendar on the site. Only the dates: the rest is nobody's business. */
 export async function taken(): Promise<string[]> {
-  if (!hasDatabase) return [];
-  const sql = await db();
-  const rows = await sql<Row[]>`select data from bookings where status = 'confirmed'`;
-  return [...new Set(rows.map((r) => readGig(r.data).day).filter((d) => d >= today()))].sort();
+  return hasDatabase ? [...new Set((await confirmed()).map((e) => e.gig.day).filter((d) => d >= today()))].sort() : [];
 }
 
-/** Brings everyone's calendar in line with one gig: invites, changes and cancellations. Gives the number of people told. */
-async function sync(id: string, off = false): Promise<number> {
+const confirmed = async (): Promise<Entry[]> => {
   const sql = await db();
-  const r = await rowOf(id);
-  const { band } = await settings();
-  if (!behind(off ? { ...r, status: 'off' } : r, band)) return 0;
-  const gig = shown(readGig(r.data));
-  const target = r.status === 'confirmed' && !off ? band : [];
-  const out = less(r.invited, target);
-  const changed = r.invited.length > 0 && !same(r.sent, gig);
-  const to = changed ? target : less(target, r.invited);
-  const seq = r.seq + 1;
-  const mail = (method: 'REQUEST' | 'CANCEL', g: Gig, people: string[], what: string, text: string) => send({
-    to: people, subject: `${what}: ${titleOf(g)}, ${dayInWords(g.day)}`, text, calendar: { method, content: invitation(method, { id, gig: g, status: 'confirmed', seq }, sender, method === 'CANCEL' ? people : target) },
-  });
-  const words = (g: Gig) => [titleOf(g), dayInWords(g.day), g.start && `${g.start}${g.end ? ` to ${g.end}` : ''}`, g.notes].filter(Boolean).join('\n');
-  if (out.length) {
-    const was = r.sent ?? gig;
-    await mail('CANCEL', was, out, 'Gig cancelled', `This gig is off, or you are no longer on the list for it.\n\n${words(was)}`);
-    await sql`update bookings set invited = ${less(r.invited, out)}, seq = ${seq} where id = ${id}`;
+  const rows = await sql<Row[]>`select id, data from bookings where status = 'confirmed' order by id`;
+  return rows.map((r) => ({ id: r.id, gig: readGig(r.data) })).filter((e) => e.gig.day);
+};
+
+/**
+ * Makes the shared Google calendar match the confirmed gigs that are still to come. It always sends the whole
+ * list, so a time it failed is made good by the next one. A gig itself is kept either way.
+ */
+export async function sync(force = false): Promise<{ calendar?: boolean; problem?: string }> {
+  const { google } = await settings();
+  if (!google) return {};
+  // The number comes before the list. Of two at once, the script then keeps the one with the newest list.
+  const sql = await db();
+  const [{ rev }] = await sql`update settings set value = value || jsonb_build_object('rev', coalesce((value->>'rev')::int, 0) + 1) where key = 'gigs' returning (value->>'rev')::int as rev`;
+  const now = today();
+  const gigs = (await confirmed()).filter((e) => e.gig.day >= now).map(forGoogle);
+  const state = gigs.map((g) => g.id + g.mark).join();
+  const { key, synced, late } = await settings();
+  if (!force && !late && state === synced) return {};
+  const until = [plus(now, 1100), ...gigs.map((g) => plus(g.day, 3))].sort().at(-1);
+  try {
+    const a = await ask(google.url, key, 'gigs', { rev, today: now, until, gigs });
+    if (!a.old) await change({ synced: state, late: '', ...(a.calendar && { google: { ...google, calendar: a.calendar } }) });
+    return { calendar: true };
+  } catch (e) {
+    if (!(e instanceof Refused)) throw e;
+    await change({ late: e.message });
+    return { problem: e.message };
   }
-  if (to.length) {
-    await mail('REQUEST', gig, to, changed ? 'Gig changed' : 'Gig', `${changed ? 'Something changed for this gig.' : 'This gig is confirmed.'} Accept the invitation to keep it in your calendar.\n\n${words(gig)}`);
-    await sql`update bookings set invited = ${target}, sent = ${sql.json(gig)}, seq = ${seq} where id = ${id}`;
-  }
-  return new Set([...out, ...to]).size;
 }
 
-/** A gig is always kept, also when the mail fails: then the panel says so and offers to try again. */
-async function told(id: string) {
-  if (!hasMail) return { told: 0 };
-  try { return { told: await sync(id) }; } catch (e) { if (e instanceof Refused) return { told: 0, problem: e.message }; throw e; }
+export async function send(mail: { to: string[]; subject: string; text: string; replyTo?: string }) {
+  const { google, key } = await settings();
+  if (!google) throw new Refused(503, 'The band’s Gmail is not connected yet.');
+  await ask(google.url, key, 'mail', mail);
 }
+
+/** The key that is in the script, made on first use. */
+export async function scriptKey() {
+  const { key } = await settings();
+  if (key) return key;
+  const made = randomBytes(24).toString('base64url');
+  await change({ key: made });
+  return made;
+}
+export async function connect(input: unknown, panel: string) {
+  const url = scriptUrl(input);
+  const { email = '', calendar = '' } = await ask(url, await scriptKey(), 'hello');
+  // Until someone chooses otherwise, that Gmail is also where new requests are announced.
+  const { notify } = await settings();
+  await change({ google: { url, email, calendar }, panel, notify: notify.length || !email ? notify : [email], fault: '', late: '', synced: '' });
+  return { email, ...(await sync(true)) };
+}
+/** The next connection gets a new key, so the old script is of no use to anyone. */
+export const disconnect = () => change({ google: null, key: '', fault: '', late: '', synced: '' });
 
 const statuses = ['new', 'talks', 'confirmed', 'off'];
 export async function save(id: string | null, input: Record<string, unknown>) {
@@ -111,27 +119,13 @@ export async function save(id: string | null, input: Record<string, unknown>) {
     : await sql`insert into bookings (data, status, unread) values (${sql.json(gig)}, ${status}, false) returning id`;
   if (!row) throw new Refused(404, 'That gig is no longer there.');
   revalidatePath('/');
-  return { id: row.id as string, ...(await told(row.id)) };
+  return { id: row.id as string, ...(await sync()) };
 }
 export async function remove(id: string) {
   const sql = await db();
-  const r = await rowOf(id);
-  if (r.invited.length) await sync(id, true); // never leaves a gig behind in people's calendars
-  await sql`delete from bookings where id = ${id}`;
+  if (!(await sql`delete from bookings where id = ${id} returning id`).length) throw new Refused(404, 'That gig is no longer there.');
   revalidatePath('/');
-}
-
-/** Someone was added to or taken off the band's list: the coming gigs follow. */
-export async function syncAll() {
-  if (!hasMail) return { told: 0 };
-  let n = 0;
-  for (const g of await list()) {
-    if (!g.waiting) continue;
-    const r = await told(g.id);
-    if (r.problem) return { told: n, problem: r.problem };
-    if (r.told) n++;
-  }
-  return { told: n };
+  return sync();
 }
 
 /** A request from the form on the site. */
@@ -139,8 +133,8 @@ export async function request(gig: Gig) { const sql = await db(); await sql`inse
 
 /** Tells the people on the list about a new request. A failure shows up in the panel. */
 export async function announce(gig: Gig) {
-  const { notify, panel, fault } = await settings();
-  if (!notify.length || !hasMail) return;
+  const { notify, panel, fault, google } = await settings();
+  if (!notify.length || !google) return;
   const rows = [['Date', dayInWords(gig.day)], ['Venue', gig.venue], ['City', gig.city], ['Kind of event', gig.kind], ['Name', gig.name], ['Email', gig.email], ['Phone', gig.phone]].filter(([, v]) => v);
   try {
     await send({ to: notify, replyTo: gig.email, subject: `Gig request: ${titleOf(gig)}${gig.day ? `, ${dayInWords(gig.day)}` : ''}`, text: `Someone wants to book Dallas 1pm.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nReply to this email to write back to ${gig.name}.${panel ? `\nPlan it in the panel: ${panel}/admin/gigs` : ''}` });
@@ -152,7 +146,5 @@ export async function announce(gig: Gig) {
 export async function feed(token: string): Promise<string | null> {
   const s = await settings();
   if (!s.feed || !sameSecret(token, s.feed)) return null;
-  const sql = await db();
-  const rows = await sql<Row[]>`select id, data, status, seq from bookings where status = 'confirmed' order by created_at desc limit 1000`;
-  return calendar(rows.map((r): Entry => ({ id: r.id, gig: readGig(r.data), status: r.status, seq: r.seq })).filter((e) => e.gig.day));
+  return calendar(await confirmed());
 }

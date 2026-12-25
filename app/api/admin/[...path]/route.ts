@@ -1,12 +1,11 @@
 // Everything the admin panel can do. Each action says who may do it; that is checked before it runs.
 import { readContent, sectionKeys, type Content, type SectionKey } from '@/lib/content';
-import { isEmail, type Notify } from '@/lib/gigs';
+import { isEmail } from '@/lib/gigs';
 import * as auth from '@/lib/server/auth';
 import { Refused, type User } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
 import { saveToFolder, signUpload } from '@/lib/server/files';
 import * as gigs from '@/lib/server/gigs';
-import { send } from '@/lib/server/mail';
 import * as store from '@/lib/server/store';
 import { after } from 'next/server';
 
@@ -122,22 +121,22 @@ const actions: Record<string, Action> = {
   'PATCH gigs': { who: 'editor', run: ({ arg, input }) => gigs.save(need(arg), input) },
   'DELETE gigs': { who: 'editor', run: ({ arg }) => gigs.remove(need(arg)) },
   'PUT notify': { who: 'editor', async run({ input, request }) {
-    const part: Partial<Notify> = {};
-    for (const k of ['notify', 'band'] as const) if (input[k] !== undefined) {
-      if (!Array.isArray(input[k]) || input[k].length > 25) throw new Refused(400, 'That is more than 25 addresses.');
-      part[k] = [...new Set(input[k].map(email))];
-      if (!part[k]!.every(isEmail)) throw new Refused(400, 'That email address does not look right.');
-    }
-    // Remembered for the link in the emails.
-    await gigs.change({ ...part, panel: request.headers.get('origin') ?? '' });
-    return part.band ? gigs.syncAll() : { told: 0 };
+    if (!Array.isArray(input.notify) || input.notify.length > 25) throw new Refused(400, 'That is more than 25 addresses.');
+    const notify = [...new Set(input.notify.map(email))];
+    if (!notify.every(isEmail)) throw new Refused(400, 'That email address does not look right.');
+    // The panel's own address is remembered for the link in the emails.
+    await gigs.change({ notify, panel: request.headers.get('origin') ?? '' });
   } },
   'POST feed': { who: 'editor', async run() { await gigs.feedToken(true); } },
   'POST mailtest': { who: 'editor', async run({ user }) {
     await auth.throttle(`mailtest:${user.id}`, 10, 60);
-    await send({ to: [user.email], subject: 'Test from the Dallas 1pm site', text: 'It works. Gig requests and calendar invitations are sent from this address.' });
+    await gigs.send({ to: [user.email], subject: 'Test from the Dallas 1pm site', text: 'It works. Gig requests from the site are sent from this address.' });
     await gigs.change({ fault: '' });
   } },
+  'POST sync': { who: 'editor', run: () => gigs.sync(true) },
+  // The key in the script can send mail from the band's account, so only owners get to see it.
+  'POST google': { who: 'owner', run: ({ input, request }) => gigs.connect(input.url, request.headers.get('origin') ?? '') },
+  'DELETE google': { who: 'owner', run: () => gigs.disconnect() },
 
   'POST people': { who: 'owner', async run({ input }) {
     const p = { email: email(input.email), name: name(input.name), role: role(input.role) };

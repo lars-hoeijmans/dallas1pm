@@ -4,13 +4,12 @@ export type Gig = {
   /** YYYY-MM-DD, or empty when there is no date yet. */
   day: string; start: string; end: string;
   venue: string; city: string; kind: string; name: string; email: string; phone: string;
-  /** Goes along in the band's calendars. */
+  /** Goes along in the band's calendar. */
   notes: string;
   /** Stays in the panel. */
   own: string;
 };
-export type GigRow = { id: string; gig: Gig; status: Status; unread: boolean; at: string; invited: string[]; waiting: boolean };
-export type Notify = { notify: string[]; band: string[] };
+export type GigRow = { id: string; gig: Gig; status: Status; unread: boolean; at: string };
 
 const limits: Record<keyof Gig, number> = { day: 10, start: 5, end: 5, venue: 120, city: 80, kind: 40, name: 100, email: 200, phone: 40, notes: 1500, own: 1500 };
 export const emptyGig = Object.fromEntries(Object.keys(limits).map((k) => [k, ''])) as Gig;

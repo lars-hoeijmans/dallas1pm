@@ -7,14 +7,14 @@ import { sitePages } from '@/components/admin/pages';
 import { pageUser } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
 import * as gigs from '@/lib/server/gigs';
-import { hasMail, sender } from '@/lib/server/mail';
+import { scriptFor } from '@/lib/server/google-script';
 import { versions } from '@/lib/server/store';
 
 type Props = { params: Promise<{ page: string }> };
 
 const others: Record<string, [string, string]> = {
   gigs: ['Gigs', 'Requests from the site, and everything that is planned.'],
-  calendars: ['Email & calendars', 'Who hears about gig requests, and how gigs get into everyone’s calendar.'],
+  calendars: ['Email & calendars', 'Who hears about gig requests, and the calendar the band shares.'],
   history: ['History', 'Every time someone publishes, the version before it is kept here.'],
   people: ['People', 'Everyone who can change the site.'],
   account: ['My account', 'Your name and password.'],
@@ -35,12 +35,13 @@ export default async function AdminPage({ params }: Props) {
   let body = <Editor slug={page} />;
   if (page === 'gigs') {
     const [rows, s] = await Promise.all([gigs.list(), gigs.settings()]);
-    body = <Gigs rows={rows} mail={hasMail} notify={s.notify} band={s.band} fault={s.fault} />;
+    body = <Gigs rows={rows} linked={Boolean(s.google)} notify={s.notify} fault={s.fault} late={s.late} />;
   }
   if (page === 'calendars') {
     const token = await gigs.feedToken();
     const s = await gigs.settings();
-    body = <Calendars key={[...s.notify, '|', ...s.band].join()} mail={hasMail} from={sender} notify={s.notify} band={s.band} feed={`/calendar/${token}.ics`} storedFault={s.fault} />;
+    const script = !s.google && me.role === 'owner' ? scriptFor(await gigs.scriptKey()) : '';
+    body = <Calendars key={s.notify.join()} google={s.google && { email: s.google.email, calendar: s.google.calendar }} script={script} notify={s.notify} feed={`/calendar/${token}.ics`} fault={s.fault} late={s.late} />;
   }
   if (page === 'history') body = <History rows={(await versions()).map((v) => ({ ...v }))} />;
   if (page === 'account') body = <Account />;

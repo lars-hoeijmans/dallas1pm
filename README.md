@@ -54,14 +54,13 @@ Set `DATABASE_URL` to a local Postgres, `MEDIA_DIR` to a folder for uploads and 
 ## Gigs, email and calendars
 
 Requests from the site land in the panel under Gigs, where the band also adds gigs that came in another way.
-Confirming one sends everybody on the band list a calendar invitation; changes and cancellations follow (iCalendar
-over email, `lib/server/gigs.ts`). There is also a calendar to subscribe to, at a secret address.
+Confirmed gigs go into a Google calendar that the band shares. There is also a calendar to subscribe to, at a
+secret address, for people without Google.
 Only confirmed gigs reach a calendar, and only their dates reach the site, where those days cannot be picked.
 
-Mail goes out through a free Gmail account, because free mail services only send to others from a domain you own:
+Mail and the shared calendar run through a free Gmail account, because free mail services only send to others from a
+domain you own. An owner connects it in the panel under Email & calendars: they paste a script
+(`lib/server/google-script.ts`) into Google Apps Script and give the panel the link of that web app. The script answers
+only to the key inside it. Nothing has to be set in Vercel. Without it, requests are still kept in the panel.
 
-1. Turn on 2-Step Verification for the account and make an app password at https://myaccount.google.com/apppasswords.
-2. In Vercel, add `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` and redeploy.
-3. In the panel, under Email & calendars, send a test and fill in the addresses.
-
-Without this, requests are still kept in the panel. `SMTP_HOST` and `SMTP_PORT` point it at another mail server.
+After changing the script, raise `scriptVersion`; the panel then asks for the newer one on connecting.

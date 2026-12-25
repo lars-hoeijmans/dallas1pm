@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { crestAlt, visible } from '@/lib/content';
 import { useContent } from '@/lib/ContentContext';
 import { STEP_TITLES, useBooking } from '@/lib/useBooking';
@@ -21,10 +21,10 @@ import { Panes, Segmented } from '../shared/Tabs';
 import { MiniPlayer, TrackList } from '../shared/Tracks';
 
 const dockItems = [
-  { id: 'bio', label: 'Band bio', icon: <svg width="26" height="26" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M14 9.5a4.8 4.8 0 0 1 9.6-.6L25 30H16z" /><path d="M42.5 30 45 11.4a4.5 4.5 0 0 1 9 1L51 32z" /><rect x="25.8" y="21" width="7.8" height="17" rx="3.9" /><rect x="34.8" y="22" width="7.6" height="16" rx="3.8" /><path d="M15 32h9v4.5a5.7 5.7 0 0 0 9.8 2.8 5.7 5.7 0 0 0 9.7-2.3V33h7.5v9.5c0 5-2.5 8-5 11V60H22v-6.5C17 49 15 45 15 39z" /></svg> },
-  { id: 'av', label: 'Audio/Video', icon: <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" strokeWidth="6" /><path fill="currentColor" d="M25 19.5 46 32 25 44.5z" /></svg> },
-  { id: 'reviews', label: 'Reviews', icon: <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="m32 4 7.3 20.3 21.5.6-17 13.1 6.1 20.7L32 46.5 14.1 58.7l6.1-20.7-17-13.1 21.5-.6z" /></svg> },
-  { id: 'downloads', label: 'Downloads', icon: <svg width="26" height="26" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M25 5h14v21h11L32 45 14 26h11z" /><path d="M6 42h6v10h40V42h6v16H6z" /></svg> },
+  { id: 'bio', label: 'Band bio', icon: <svg width="22" height="22" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M14 9.5a4.8 4.8 0 0 1 9.6-.6L25 30H16z" /><path d="M42.5 30 45 11.4a4.5 4.5 0 0 1 9 1L51 32z" /><rect x="25.8" y="21" width="7.8" height="17" rx="3.9" /><rect x="34.8" y="22" width="7.6" height="16" rx="3.8" /><path d="M15 32h9v4.5a5.7 5.7 0 0 0 9.8 2.8 5.7 5.7 0 0 0 9.7-2.3V33h7.5v9.5c0 5-2.5 8-5 11V60H22v-6.5C17 49 15 45 15 39z" /></svg> },
+  { id: 'av', label: 'Audio/Video', icon: <svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" strokeWidth="6" /><path fill="currentColor" d="M25 19.5 46 32 25 44.5z" /></svg> },
+  { id: 'reviews', label: 'Reviews', icon: <svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="m32 4 7.3 20.3 21.5.6-17 13.1 6.1 20.7L32 46.5 14.1 58.7l6.1-20.7-17-13.1 21.5-.6z" /></svg> },
+  { id: 'downloads', label: 'Downloads', icon: <svg width="22" height="22" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M25 5h14v21h11L32 45 14 26h11z" /><path d="M6 42h6v10h40V42h6v16H6z" /></svg> },
 ];
 
 // Where the wordmark sits inside the crest artwork, in the artwork's own pixels.
@@ -32,7 +32,7 @@ const CREST_WIDTH = 1458;
 const MARK_TOP = 77;
 const MARK_HEIGHT = 599;
 const BAR_LOGO_TOP = 3;
-const BAR_LOGO_HEIGHT = 76;
+const BAR_LOGO_HEIGHT = 60;
 
 export default function MobileSite({ active }: { active: boolean }) {
   const content = useContent();
@@ -46,7 +46,7 @@ export default function MobileSite({ active }: { active: boolean }) {
   const { av, video, tracks, reviews, groups } = visible(content);
   const deck = useDeck(reviews);
   const dock = dockItems.filter((d) => d.id === 'av' ? av : d.id === 'reviews' ? reviews.length : d.id === 'downloads' ? groups.length : true);
-  const layout = useRef({ height: 1, max: 1, sections: [] as number[], current: -1 });
+  const layout = useRef({ height: 1, sections: [] as number[], current: -1 });
   const playing = useRef(false);
   const theatre = useRef(false);
 
@@ -89,7 +89,8 @@ export default function MobileSite({ active }: { active: boolean }) {
       q('[data-hot]').style.opacity = heat.toFixed(2);
     }
     stage.burn(p);
-    q('[data-prog]').style.transform = `scaleX(${Math.min(1, y / l.max).toFixed(4)})`;
+    // The menu slides in once the hero, with its own buttons, is on its way out.
+    root.current!.toggleAttribute('data-deep', p > 0.35);
     let k = 0;
     l.sections.forEach((t, i) => { if (y + l.height * 0.42 >= t) k = i; });
     if (k === l.current) return;
@@ -108,7 +109,7 @@ export default function MobileSite({ active }: { active: boolean }) {
   const measure = () => {
     const sc = scroller.current;
     if (!sc) return;
-    layout.current = { height: sc.clientHeight, max: Math.max(1, sc.scrollHeight - sc.clientHeight), sections: sections().map((s) => s.offsetTop), current: -1 };
+    layout.current = { height: sc.clientHeight, sections: sections().map((s) => s.offsetTop), current: -1 };
   };
 
   const stage = useStage({ active, root, scroller, measure, paint, playing: () => playing.current, inTheater: () => theatre.current, revealFrom: 0.45 });
@@ -190,7 +191,7 @@ export default function MobileSite({ active }: { active: boolean }) {
 
           <section data-sec="bio">
             <div style={{ position: 'relative' }}><h2>Band bio</h2><span className="hot" data-hot aria-hidden="true">Band bio</span></div><Rule />
-            <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '34px 0 24px' }} />
+            <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '26px 0 20px' }} />
             <Panes value={bioTab} className="lead" style={{ minHeight: 150 }}>{bio.map((b) => ({ node: <Paragraphs text={b.text} /> }))}</Panes>
             {members.length > 0 && <><div className="rail" data-rail tabIndex={0} aria-label="Line-up" style={{ marginTop: 32 }} onScroll={() => requestAnimationFrame(() => { if (root.current) paintRail(); })}>
               {members.map((m) => (
@@ -205,16 +206,16 @@ export default function MobileSite({ active }: { active: boolean }) {
 
           {av && <section data-sec="av">
             <h2 data-rise style={{ whiteSpace: 'nowrap' }}>Audio / Video</h2><Rule />
-            {video && <div className="pwrap" data-rise style={{ marginTop: 34 }}><Player show={show} /></div>}
-            {tracks.length > 0 && <div style={{ marginTop: 36 }}><TrackList show={show} titleSize={20} /></div>}
+            {video && <div className="pwrap" data-rise style={{ marginTop: 28 }}><Player show={show} /></div>}
+            {tracks.length > 0 && <div style={{ marginTop: 36 }}><TrackList show={show} titleSize={18} /></div>}
           </section>}
 
           {reviews.length > 0 && <section data-sec="reviews">
             <h2 data-rise>Reviews</h2><Rule />
-            <ReviewDeck deck={deck} style={{ marginTop: 38 }} />
+            <ReviewDeck deck={deck} style={{ marginTop: 28 }} />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span className="cond" style={{ fontSize: 20, color: '#c9cdd1' }}>{deck.position} of {reviews.length}</span>
-              {reviews.length > 1 && <MetalButton variant="dark" edge="#7d8288" style={{ width: 150, height: 50 }} onClick={deck.next}>Next <ArrowIcon /></MetalButton>}
+              <span className="cond" style={{ fontSize: 17, color: '#a5aab0' }}>{deck.position} of {reviews.length}</span>
+              {reviews.length > 1 && <MetalButton variant="dark" edge="#7d8288" style={{ width: 118, height: 44 }} onClick={deck.next}>Next <ArrowIcon /></MetalButton>}
             </div>
           </section>}
 
@@ -222,24 +223,23 @@ export default function MobileSite({ active }: { active: boolean }) {
             <h2 data-rise>Downloads</h2><Rule />
             <p data-rise className="lead" style={{ margin: '24px 0 0' }}>{downloads.intro}</p>
             <Segmented labels={groups.map((g) => g.name)} value={dlTab} onChange={setDl} style={{ margin: '28px 0 20px' }} />
-            <Panes value={dlTab}>{groups.map((g) => ({ node: <FileGroup group={g} /> }))}</Panes>
+            <Panes value={dlTab} className="snug">{groups.map((g) => ({ node: <FileGroup group={g} /> }))}</Panes>
           </section>}
 
-          <section data-sec="booking" style={{ marginTop: 104, padding: '130px 20px 170px', isolation: 'isolate', overflow: 'hidden' }}>
+          <section data-sec="booking" style={{ marginTop: 40, padding: '96px 20px 140px', isolation: 'isolate', overflow: 'hidden' }}>
             <div className="hbg" style={{ zIndex: -1, inset: 0, backgroundPosition: '88% 100%' }} />
-            <div style={{ position: 'absolute', zIndex: -1, inset: 0, background: 'linear-gradient(180deg,rgba(7,7,8,.6),rgba(7,7,8,.1) 45%,rgba(7,7,8,.35) 78%,rgba(7,7,8,.85))' }} />
+            <div style={{ position: 'absolute', zIndex: -1, inset: 0, background: 'linear-gradient(180deg,rgba(7,7,8,.7),rgba(7,7,8,.5) 45%,rgba(7,7,8,.62) 78%,rgba(7,7,8,.9))' }} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
-            <h2 data-rise>{contact.heading.split('\n').map((l, i) => <Fragment key={i}>{i > 0 && <br />}{l}</Fragment>)}</h2>
-            <MetalButton variant="red" data-rise="" onClick={openSheet} style={{ width: '100%', height: 58, margin: '30px 0 28px', fontSize: 20 }}>{hero.book}</MetalButton>
-            <div data-rise className="cond" style={{ fontSize: 21, lineHeight: 1.5 }}><ContactLines contact={contact} /></div>
-            <p style={{ margin: '60px 0 0', fontSize: 16, color: '#c9cdd1' }}>{general.disclaimer}</p>
+            <h2 data-rise>{contact.heading}</h2>
+            <MetalButton variant="red" data-rise="" onClick={openSheet} style={{ width: '100%', margin: '24px 0' }}>{hero.book}</MetalButton>
+            <div data-rise className="cond" style={{ fontSize: 18, lineHeight: 1.55 }}><ContactLines contact={contact} /></div>
+            <p style={{ margin: '60px 0 0', fontSize: 15, color: '#a5aab0' }}>{general.disclaimer}</p>
           </section>
         </main>
       </div>
 
       <canvas className="smk wipe" data-smk="wipe" aria-hidden="true" />
       <div className="top" data-top>
-        <div className="prog" data-prog />
         <div className="tplate"><span className="edge chrome" /><span className="fill" style={{ background: '#0d0d0f' }} /></div>
         <div className="tbar"><span className="edge chrome" /><span className="fill" style={{ background: 'linear-gradient(180deg,#1b1c1f,#0c0c0e)' }} /><Plate kind={0} /></div>
       </div>
@@ -256,13 +256,13 @@ export default function MobileSite({ active }: { active: boolean }) {
       <MiniPlayer show={show} hidden={sheet} />
 
       <nav className={`dock ${sheet || show.theater ? 'off' : ''}`} style={css({ '--n': dock.length })} aria-label="Main">
-        <span className="edge" style={{ background: 'linear-gradient(180deg,#a9aeb3,#45494e 40%,#2b2d31)' }} />
+        <span className="edge" style={{ background: 'linear-gradient(180deg,#6f757b,#3a3d41)' }} />
         <span className="fill" style={{ background: 'linear-gradient(180deg,#1d1e21,#0d0d0f)' }} />
         <Plate kind={0} />
         <div className="lamp" data-lamp />
         <div className="in">
           {dock.map((d) => <button key={d.id} type="button" className="di" data-go={d.id} onClick={() => jump(d.id)}>{d.icon}{d.label}</button>)}
-          <MetalButton variant="red" style={{ height: 50, fontSize: 17, padding: '0 14px' }} onClick={openSheet}>Request</MetalButton>
+          <MetalButton variant="red" style={{ height: 42, fontSize: 16, padding: '0 10px' }} onClick={openSheet}>Request</MetalButton>
         </div>
       </nav>
 
@@ -272,7 +272,7 @@ export default function MobileSite({ active }: { active: boolean }) {
         <div style={{ position: 'absolute', inset: '0 0 auto', height: 104, padding: '12px 20px 0', touchAction: 'none', cursor: 'grab' }} onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}>
           <div style={{ width: 44, height: 4, background: '#7d8288', margin: '0 auto 16px' }} />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 44 }}>
-            <span style={{ font: '700 32px/1 var(--font-display), serif' }}>{STEP_TITLES[booking.step]}</span>
+            <span style={{ font: '600 28px/1 var(--font-display), serif' }}>{STEP_TITLES[booking.step]}</span>
             <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={closeSheet} aria-label="Close" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', marginRight: -10 }}>
               <svg width="18" height="18" viewBox="0 0 18 18" stroke="#fff" strokeWidth="2.4" aria-hidden="true"><path d="m1 1 16 16M17 1 1 17" /></svg>
             </button>

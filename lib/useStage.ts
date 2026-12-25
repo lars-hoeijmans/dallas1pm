@@ -115,9 +115,9 @@ export function useStage(options: Options) {
         io!.unobserve(x.target);
         if (x.boundingClientRect.top < sc.clientHeight * opt.current.revealFrom) return;
         if (x.target.hasAttribute('data-words')) {
-          x.target.querySelectorAll('.ln>span').forEach((w, i) => w.animate([{ transform: 'translateY(112%) rotate(4deg)' }, { transform: 'none' }], { duration: 820, delay: i * 75, easing: EASE, fill: 'backwards' }));
+          x.target.querySelectorAll('.ln>span').forEach((w, i) => w.animate([{ transform: 'translateY(105%)' }, { transform: 'none' }], { duration: 820, delay: i * 75, easing: EASE, fill: 'backwards' }));
         } else {
-          x.target.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 660, easing: EASE });
+          x.target.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 660, easing: EASE });
         }
       }), { root: sc, rootMargin: '0px 0px -6% 0px' });
       el.querySelectorAll('[data-rise],[data-words]').forEach((e) => io!.observe(e));

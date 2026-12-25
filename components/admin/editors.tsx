@@ -250,7 +250,7 @@ function Contact() {
         </div>
       </Card>
       <Card title="Gig request part">
-        <Text label="Big heading" value={contact.heading} max={60} rows={4} onChange={(heading) => change({ heading })} hint="Each line here is a line on the site. Up to four short lines." />
+        <Text label="Big heading" value={contact.heading} max={60} onChange={(heading) => change({ heading })} hint="The site divides it over the lines by itself." />
         <Text label="Kinds of event" value={kinds} max={240} rows={5} onChange={(v) => { setKinds(v); change({ kinds: [...new Set(v.split('\n').map((k) => k.trim().slice(0, 28)).filter(Boolean))].slice(0, 8) }); }} hint="One per line. People pick one in the gig request form." />
       </Card>
     </>

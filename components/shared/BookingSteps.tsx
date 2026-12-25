@@ -62,8 +62,8 @@ export default function BookingSteps({ booking, doneLabel, onDone }: { booking: 
         <Calendar booking={booking} />
         {step === 0 && error && <p className="formerr" role="alert">{error}</p>}
         <span style={{ flex: 1 }} />
-        <MetalButton variant="red" onClick={booking.next} style={{ width: '100%', flex: 'none' }}>
-          {picked ? `Continue with ${picked.getDate()} ${MONTHS[picked.getMonth()]}` : 'No date yet'}
+        <MetalButton variant={picked ? 'red' : 'dark'} edge={picked ? undefined : '#7d8288'} onClick={booking.next} style={{ width: '100%', flex: 'none' }}>
+          {picked ? `Continue with ${picked.getDate()} ${MONTHS[picked.getMonth()]}` : 'Continue without a date'}
         </MetalButton>
       </div>
       <div className="step" style={place(1)}>

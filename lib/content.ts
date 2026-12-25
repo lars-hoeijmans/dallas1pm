@@ -62,7 +62,7 @@ export const defaults: Content = {
       { id: 'technical', name: 'Technical', look: 'list', items: [item('rider', 'Technical rider', 'Sound, light and backline'), item('plan', 'Stage plan', 'Positions, power, monitors')] },
     ],
   },
-  contact: { heading: 'Bring\nthe band\nto your\nstage', name: '[Contact name]', phone: '[Phone number]', email: '[Email address]', kinds: ['Club', 'Festival', 'Theatre', 'Private event'] },
+  contact: { heading: 'Bring the band to your stage', name: '[Contact name]', phone: '[Phone number]', email: '[Email address]', kinds: ['Club', 'Festival', 'Theatre', 'Private event'] },
   general: {
     title: 'Dallas 1pm, Dutch Saxon Tribute',
     description: 'The Dutch Saxon tribute, on stage since 2019 in the Netherlands, Belgium and Germany. Watch, listen, download the press kit and request a gig.',
@@ -156,7 +156,7 @@ const readers: { [K in SectionKey]: (v: unknown) => Content[K] } = {
   contact(v) {
     const o = obj(v), d = defaults.contact;
     const kinds = Array.isArray(o.kinds) ? [...new Set(o.kinds.map((k) => line(k, 28).trim()).filter(Boolean))].slice(0, 8) : d.kinds;
-    return { heading: text(o.heading, 60).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 4).join('\n') || d.heading, name: line(o.name, 60), phone: line(o.phone, 30), email: line(o.email, 100), kinds };
+    return { heading: text(o.heading, 60).replace(/\s+/g, ' ').trim() || d.heading, name: line(o.name, 60), phone: line(o.phone, 30), email: line(o.email, 100), kinds };
   },
   general(v) { const o = obj(v), d = defaults.general; return { title: line(o.title, 80) || d.title, description: line(o.description, 200).replace(/^Dallas 1pm is a Dutch tribute to Saxon\. Watch.*$/, '') || d.description, share: image(o.share) ?? d.share, disclaimer: line(o.disclaimer, 160) }; },
   show(v) { const o = obj(v); return { video: o.video !== false, tracks: o.tracks !== false, reviews: o.reviews !== false, downloads: o.downloads !== false }; },

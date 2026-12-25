@@ -37,13 +37,13 @@ const extension = (name: string) => (/\.([a-z0-9]{1,5})$/i.exec(name)?.[1] ?? 'f
 
 function Rows({ items }: { items: Item[] }) {
   return items.map((f) => (
-    <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, minHeight: 86, borderBottom: '1px solid rgba(200,205,210,.2)' }}>
+    <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, minHeight: 68, borderBottom: '1px solid rgba(200,205,210,.14)' }}>
       <div style={{ minWidth: 0 }}>
-        <span className="cond" style={{ fontSize: 24, lineHeight: 1.2, display: 'block', fontWeight: 700 }}>{f.title}</span>
-        <span style={{ color: '#a5aab0', fontSize: 16 }}>{f.about}</span>
+        <span className="cond" style={{ fontSize: 19, lineHeight: 1.3, display: 'block' }}>{f.title}</span>
+        <span style={{ color: '#a5aab0', fontSize: 15 }}>{f.about}</span>
       </div>
       {f.file
-        ? <div style={{ flex: '0 0 150px' }}><DownloadButton {...fileLink(f.id, f.file)} /></div>
+        ? <div style={{ flex: '0 0 116px' }}><DownloadButton {...fileLink(f.id, f.file)} /></div>
         : <span className="cond" style={{ color: '#a5aab0', fontSize: 17, whiteSpace: 'nowrap' }}>Coming soon</span>}
     </div>
   ));
@@ -55,20 +55,20 @@ function Card({ item: f, big, wide }: { item: Item; big?: boolean; wide?: boolea
   const [paper, setPaper] = useState(false);
   const logo = f.fit === 'contain';
   const pic: CSSProperties = { position: 'relative', overflow: 'hidden', background: big ? '#0c0c0e' : '#202226' };
-  const size = big ? (wide ? 30 : 24) : wide ? 26 : 22;
+  const size = big ? 20 : 18;
   return (
     <div className="file" style={{ display: 'flex', flexDirection: 'column' }}>
-      <div className="pic" style={wide ? { ...pic, flex: big ? 1 : undefined, ...(big ? { minHeight: 420 } : { height: 210 }) } : { ...pic, height: big ? 236 : 128 }}>
+      <div className="pic" style={wide ? { ...pic, flex: big ? 1 : undefined, ...(big ? { minHeight: 260 } : { height: 122 }) } : { ...pic, height: big ? 190 : 100 }}>
         {big && logo && <div style={paperStyle(paper)} />}
         {f.preview
-          ? <Image src={f.preview.url} alt={f.title} width={f.preview.w} height={f.preview.h} sizes={wide ? (big ? '50vw' : '34vw') : big ? '90vw' : '45vw'} style={fitted(f, wide ? (big ? '48px 60px' : '30px 60px') : big ? '22px 24px' : '18px 14px')} />
+          ? <Image src={f.preview.url} alt={f.title} width={f.preview.w} height={f.preview.h} sizes={wide ? (big ? '640px' : '440px') : big ? '90vw' : '45vw'} style={fitted(f, wide ? (big ? '30px 40px' : '14px 30px') : big ? '22px 24px' : '18px 14px')} />
           : <span className="cond" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: big ? 60 : 34, color: '#8a8f95' }}>{extension(f.file?.name ?? '')}</span>}
         {big && logo && <PaperToggle on={paper} toggle={() => setPaper(!paper)} />}
       </div>
-      <div style={wide ? { display: 'grid', gridTemplateColumns: `1fr ${big ? 260 : 190}px`, alignItems: 'center' } : { display: 'flex', flexDirection: 'column', flex: 1 }}>
-        <div style={{ flex: 1, padding: big ? (wide ? '20px 26px' : '16px 18px') : wide ? '14px 24px' : '14px 14px 16px', minWidth: 0 }}>
-          <span className="cond" style={{ fontSize: size, lineHeight: 1.25, display: 'block', fontWeight: 700 }}>{f.title}</span>
-          {(big || !wide) && f.about && <span style={{ color: '#a5aab0', fontSize: wide ? 17 : 16 }}>{f.about}</span>}
+      <div style={wide ? { display: 'grid', gridTemplateColumns: `1fr ${big ? 150 : 124}px`, alignItems: 'center' } : { display: 'flex', flexDirection: 'column', flex: 1 }}>
+        <div style={{ flex: 1, padding: big ? (wide ? '12px 20px' : '12px 16px') : wide ? '10px 18px' : '10px 14px 12px', minWidth: 0 }}>
+          <span className="cond" style={{ fontSize: size, lineHeight: 1.3, display: 'block' }}>{f.title}</span>
+          {(big || !wide) && f.about && <span style={{ color: '#a5aab0', fontSize: 15 }}>{f.about}</span>}
         </div>
         {f.file ? <DownloadButton {...fileLink(f.id, f.file)} withIcon={big} /> : <span className="cond" style={{ padding: '16px 14px', color: '#a5aab0', fontSize: 17 }}>Coming soon</span>}
       </div>
@@ -90,9 +90,9 @@ export function FileGroup({ group, wide }: { group: Group; wide?: boolean }) {
     <>
       <div className={rest.length ? 'bento' : ''}>
         <Card item={first} big wide />
-        {rest.length > 0 && <div style={{ display: 'grid', gap: 18, alignContent: 'start' }}>{rest.slice(0, 2).map((f) => <Card key={f.id} item={f} wide />)}</div>}
+        {rest.length > 0 && <div style={{ display: 'grid', gap: 14, alignContent: 'start' }}>{rest.slice(0, 2).map((f) => <Card key={f.id} item={f} wide />)}</div>}
       </div>
-      {rest.length > 2 && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 18, marginTop: 18 }}>{rest.slice(2).map((f) => <Card key={f.id} item={f} wide />)}</div>}
+      {rest.length > 2 && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14, marginTop: 14 }}>{rest.slice(2).map((f) => <Card key={f.id} item={f} wide />)}</div>}
     </>
   );
 }

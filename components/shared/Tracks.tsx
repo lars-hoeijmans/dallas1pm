@@ -24,9 +24,9 @@ export function TrackList({ show, titleSize }: { show: Show; titleSize: number }
     return (
       <div key={t.id} className={`trow ${on ? 'on' : ''} ${on && show.a ? 'ison' : ''}`} data-track={i} data-rise>
         <button type="button" className="press" onClick={() => show.toggleTrack(i)} aria-label={`${on && show.a ? 'Pause' : 'Play'} track ${i + 1}`}>
-          <span className="pbtn"><span className="edge" style={{ background: on ? '#ff4a50' : '#7d8288' }} /><span className="fill" style={{ background: on ? '#b80f19' : '#121315' }} /><Morph /></span>
+          <span className="pbtn"><span className="edge" style={{ background: on ? '#d8434b' : '#565b61' }} /><span className="fill" style={{ background: on ? '#b80f19' : '#121315' }} /><Morph /></span>
           <span className="cond" style={{ flex: 1, fontSize: titleSize }}>{t.title}</span>
-          <span style={{ color: '#a5aab0', fontSize: 16 }}>{t.seconds ? fmt(t.seconds) : '[0:00]'}</span>
+          <span style={{ color: '#a5aab0', fontSize: 15 }}>{t.seconds ? fmt(t.seconds) : '[0:00]'}</span>
         </button>
         <div className="wv"><div>
           <div className="bars" onPointerDown={seek} onPointerMove={seek}>

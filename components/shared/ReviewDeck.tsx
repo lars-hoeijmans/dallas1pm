@@ -27,6 +27,15 @@ export function useDeck(reviews: Review[]) {
   return { reviews, order, cards, busy, grip, cycle, position: (order[0] ?? 0) + 1, next: () => cycle(cards.current[order[0]], -1) };
 }
 
+/** What a venue said, and who said it. */
+export const Quote = ({ review: r }: { review: Review }) => (
+  <div className="quote">
+    <svg width="31" height="24" viewBox="0 0 44 34" aria-hidden="true"><path fill="#d3121d" d="M0 34V16L10 0h8l-6 15h7v19zM24 34V16L34 0h8l-6 15h7v19z" /></svg>
+    <p className={r.quote.length > 110 ? 'long' : ''}>{r.quote}</p>
+    <div><span className="cond" style={{ fontSize: 18, display: 'block' }}>{r.name}</span><span className="rd">{r.from}</span></div>
+  </div>
+);
+
 export function ReviewDeck({ deck, style }: { deck: ReturnType<typeof useDeck>; style?: CSSProperties }) {
   const { reviews, order, cards, busy, grip, cycle } = deck;
   return (
@@ -49,7 +58,7 @@ export function ReviewDeck({ deck, style }: { deck: ReturnType<typeof useDeck>; 
             key={r.id}
             ref={(el) => { cards.current[i] = el; }}
             className="rv"
-            style={{ zIndex: reviews.length - z, transform: `translateY(${Math.min(z, 2) * 17}px) scale(${1 - Math.min(z, 2) * 0.055})`, opacity: z > 2 ? 0 : 1 - z * 0.22, pointerEvents: top ? 'auto' : 'none' }}
+            style={{ zIndex: reviews.length - z, transform: `translateY(${Math.min(z, 2) * 10}px) scale(${1 - Math.min(z, 2) * 0.035})`, opacity: z > 2 ? 0 : 1 - z * 0.22, pointerEvents: top ? 'auto' : 'none' }}
             aria-hidden={!top}
             onPointerDown={(e) => {
               if (!top || busy.current || reviews.length < 2) return;
@@ -65,13 +74,9 @@ export function ReviewDeck({ deck, style }: { deck: ReturnType<typeof useDeck>; 
             onPointerUp={up}
             onPointerCancel={up}
           >
-            <span className="edge" style={{ background: top ? 'linear-gradient(160deg,#fff,#7d858d 22%,#2f3236 50%,#c9d0d6 78%,#6b7279)' : '#45494e' }} />
-            <div className="fill" style={{ background: 'linear-gradient(160deg,rgba(52,50,54,.82),rgba(17,16,18,.9) 55%,rgba(38,14,16,.88)),#141315 url(/images/char.webp) center/700px', padding: '30px 26px 24px' }}>
-              <div style={{ height: '100%', display: 'flex', flexDirection: 'column', opacity: top ? 1 : 0, transition: 'opacity .3s' }}>
-                <svg width="58" height="45" viewBox="0 0 44 34" aria-hidden="true" style={{ filter: 'drop-shadow(0 0 12px rgba(255,50,30,.45))' }}><path fill="#e0141f" d="M0 34V16L10 0h8l-6 15h7v19zM24 34V16L34 0h8l-6 15h7v19z" /></svg>
-                <p style={{ margin: '22px 0 0', flex: 1, font: 'italic 500 27px/1.2 var(--font-read), serif' }} className={r.quote.length > 110 ? 'long' : ''}>{r.quote}</p>
-                <div><span className="cond" style={{ fontSize: 20, display: 'block' }}>{r.name}</span><span className="rd">{r.from}</span></div>
-              </div>
+            <span className="edge" style={{ background: top ? 'linear-gradient(160deg,#8e959c,#4a4e53 35%,#36393d 65%,#6a7077)' : '#303337' }} />
+            <div className="fill" style={{ background: 'linear-gradient(160deg,rgba(34,33,36,.9),rgba(18,17,19,.94)),#141315 url(/images/char.webp) center/700px', padding: '24px 22px 20px' }}>
+              <div style={{ height: '100%', opacity: top ? 1 : 0, transition: 'opacity .3s' }}><Quote review={r} /></div>
             </div>
           </div>
         );

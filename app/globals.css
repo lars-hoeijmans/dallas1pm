@@ -225,6 +225,16 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 @media (max-width:1150px){.m.d .ni{padding:0 8px!important;font-size:17px!important;gap:7px}.m.d .hbook{padding:0 18px;font-size:17px;right:12px}.m.d .hbook svg{display:none}.m.d .items,.m.d .mega{left:298px}.m.d .tight .items{transform:translateX(-67px)}}
 /* Full screen is turned on its side, so there the player takes every gesture itself */
 .m .pl.th,.m .pl.th .scrub{touch-action:none}
+/* Hero to band bio: the hero stays put and dissolves while the bio rises over it.
+   .on is set once the dissolve can draw; without it the hero simply scrolls away. */
+.m .pin{--hh:max(100dvh,520px);position:relative;height:var(--hh)}
+.m.d .pin{--hh:max(100dvh,680px)}
+.m .pin.on{height:calc(var(--hh) * 2)}.m .pin.on .hero{position:sticky;top:0}
+.m .pin.on+section{margin-top:calc(var(--hh) * -1)}.m:not(.d) .pin.on+section{--hh:max(100dvh,520px)}.m.d .pin.on+section{--hh:max(100dvh,680px)}
+.m .burn{position:absolute;inset:0;z-index:6;width:100%;height:100%;pointer-events:none;display:none}
+.m .pin.on .burn{display:block}
+.m .pin.on .hero.rest{visibility:hidden}.m .hero.rest .smk{display:none}
+@media (prefers-reduced-motion:reduce){.m .hero .smk{-webkit-mask-image:linear-gradient(#000 60%,transparent 98%);mask-image:linear-gradient(#000 60%,transparent 98%)}}
 /* Which layout shows before the client has measured the window */
 .view-desktop{display:none}
 .view-mobile{display:block}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { Metal } from './metal';
 import { Smoke } from './smoke';
-import { EASE, calm } from './util';
+import { EASE, calm, clamp } from './util';
 
 type Options = {
   /** False until the client knows this is the layout on screen. */
@@ -35,6 +35,13 @@ export function useStage(options: Options) {
       opt.current.root.current?.querySelector('[data-hero]')?.classList.toggle('rest', on);
     },
     isResting: () => resting.current,
+    /** Dissolve the hero, 0 to 1. Pins it in place only when the effect can really be drawn. */
+    burn(p: number) {
+      const pin = opt.current.root.current?.querySelector('.pin');
+      if (!pin || calm()) return;
+      if (metal.current) metal.current.hero = clamp(1 - p * 1.5);
+      if (p > 0 || pin.classList.contains('on')) pin.classList.toggle('on', !!smoke.current?.burn(p));
+    },
     /** Short hops scroll. Longer ones go through the smoke. */
     travel(top: number, now = false) {
       const sc = opt.current.scroller.current;

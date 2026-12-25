@@ -75,6 +75,14 @@ export default function MobileSite({ active }: { active: boolean }) {
       q('[data-band]').style.transform = `translate3d(0,${(p * 130).toFixed(1)}px,0) scale(${(1 + p * 0.16).toFixed(3)})`;
     }
     fly(y);
+    if (!calm()) {
+      // The first heading comes out of the fire red-hot and cools to white.
+      const heat = 1 - clamp((p - 0.3) / 0.38);
+      const h = q('[data-hot]');
+      h.style.color = heat ? `color-mix(in srgb, #ff7a3c ${(heat * 100).toFixed(0)}%, #f1f2f3)` : '';
+      h.style.textShadow = heat ? `0 0 ${(heat * 26).toFixed(0)}px rgba(255,60,24,${(heat * 0.85).toFixed(2)})` : '';
+    }
+    stage.burn(p);
     stage.rest(p >= 1);
     q('[data-prog]').style.transform = `scaleX(${Math.min(1, y / l.max).toFixed(4)})`;
     let k = 0;
@@ -156,7 +164,7 @@ export default function MobileSite({ active }: { active: boolean }) {
     <div className="m" ref={root} onKeyDown={onKey}>
       <div className={`scroll ${sheet ? 'back' : ''}`} ref={scroller}>
         <main>
-          <div className="hero" data-sec="top" data-hero>
+          <div className="pin" data-sec="top"><div className="hero" data-hero>
             <div className="hbg" data-hbg />
             <div className="beam" style={css({ left: '4%', background: 'linear-gradient(180deg,rgba(255,70,76,.85),transparent 92%)', '--a': '-16deg', '--b': '7deg' })} />
             <div className="beam" style={css({ right: '2%', background: 'linear-gradient(180deg,rgba(255,50,58,.8),transparent 92%)', '--a': '18deg', '--b': '-5deg', animationDuration: '9s' })} />
@@ -172,10 +180,11 @@ export default function MobileSite({ active }: { active: boolean }) {
                 <MetalButton variant="dark" edge="#7d8288" style={{ width: 118 }} labelStyle={{ gap: 9 }} onClick={() => { jump('av'); show.play(true); }}><PlayIcon w={12} h={14} />Watch</MetalButton>
               </div>
             </div>
-          </div>
+            <canvas className="burn" data-burn="fire" aria-hidden="true" />
+          </div></div>
 
           <section data-sec="bio">
-            <h2 data-rise>Band bio</h2>
+            <h2 data-hot>Band bio</h2>
             <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '34px 0 24px' }} />
             <Panes value={bioTab} style={{ fontSize: 21, lineHeight: 1.45, color: '#d9dcdf', minHeight: 150 }}>{bio.map((b) => ({ node: b.text }))}</Panes>
             <div className="rail" data-rail tabIndex={0} aria-label="Line-up" style={{ marginTop: 32 }} onScroll={() => requestAnimationFrame(() => { if (root.current) paintRail(); })}>

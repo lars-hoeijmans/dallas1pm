@@ -60,6 +60,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
       }
     }
     q('[data-hdr]').classList.toggle('tight', y > 60);
+    stage.burn(p);
     stage.rest(p >= 1);
     q('[data-prog]').style.transform = `scaleX(${Math.min(1, y / l.max).toFixed(4)})`;
     let k = 0;
@@ -127,7 +128,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
 
       <div className="scroll" ref={scroller}>
         <main>
-          <div className="hero" data-sec="top" data-hero>
+          <div className="pin" data-sec="top"><div className="hero" data-hero>
             <div className="hbg" data-hbg />
             <div className="beam" style={css({ left: '6%', background: 'linear-gradient(180deg,rgba(220,230,255,.4),transparent 90%)', '--a': '-20deg', '--b': '6deg' })} />
             <div className="beam" style={css({ left: '34%', background: 'linear-gradient(180deg,rgba(255,60,66,.7),transparent 92%)', '--a': '16deg', '--b': '-12deg', animationDuration: '9s' })} />
@@ -150,7 +151,8 @@ export default function DesktopSite({ active }: { active: boolean }) {
               </div>
             </div>
             <canvas className="smk front" data-smk="front" aria-hidden="true" />
-          </div>
+            <canvas className="burn" data-burn="soft" aria-hidden="true" />
+          </div></div>
 
           <section data-sec="bio"><div className="wrap">
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)', gap: 72, alignItems: 'start' }}>

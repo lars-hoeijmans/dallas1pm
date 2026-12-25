@@ -93,7 +93,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
     const list = sections();
     const i = list.findIndex((s) => s.dataset.sec === id);
     if (i < 0) return;
-    let top = i ? list[i].offsetTop + (id === 'booking' ? 22 : 70) : 0;
+    let top = i ? list[i].offsetTop - (id === 'booking' ? 14 : 4) : 0;
     if (id === 'av' && video) top = Math.max(0, layout.current.playerTop - Math.max(96, (layout.current.height - q('.pwrap').offsetHeight) / 2));
     stage.travel(top);
   };

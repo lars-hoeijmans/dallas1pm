@@ -261,12 +261,12 @@ export default function MobileSite({ active }: { active: boolean }) {
         <div className="lamp" data-lamp />
         <div className="in">
           {dock.map((d) => <button key={d.id} type="button" className="di" data-go={d.id} onClick={() => jump(d.id)}>{d.icon}{d.label}</button>)}
-          <MetalButton variant="red" style={{ height: 50, fontSize: 20 }} onClick={openSheet}>Book</MetalButton>
+          <MetalButton variant="red" style={{ height: 50, fontSize: 17, padding: '0 14px' }} onClick={openSheet}>Request</MetalButton>
         </div>
       </nav>
 
       <div className={`veil ${sheet ? 'on' : ''}`} onClick={closeSheet} />
-      <div ref={sheetEl} className={`sheet ${sheet ? 'on' : ''}`} role="dialog" aria-modal="true" aria-label="Booking and contact">
+      <div ref={sheetEl} className={`sheet ${sheet ? 'on' : ''}`} role="dialog" aria-modal="true" aria-label="Request a gig">
         <span className="edge chrome" /><span className="fill" style={{ background: '#131416' }} />
         <div style={{ position: 'absolute', inset: '0 0 auto', height: 104, padding: '12px 20px 0', touchAction: 'none', cursor: 'grab' }} onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}>
           <div style={{ width: 44, height: 4, background: '#7d8288', margin: '0 auto 16px' }} />

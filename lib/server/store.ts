@@ -9,7 +9,6 @@ import { removeUnused } from './files';
 const KEEP = 40;
 
 export type Version = { id: number; changed: string[]; author: string; at: string };
-export type BookingRow = { id: string; data: Record<string, string>; unread: boolean; at: string };
 
 export async function latest(): Promise<{ id: number; content: Content }> {
   const sql = await db();
@@ -61,7 +60,3 @@ export async function tidy() {
   const rows = await sql`select data from versions`;
   await removeUnused(new Set(rows.flatMap((r) => filesIn(r.data))));
 }
-
-export async function addBooking(data: Record<string, string>) { const sql = await db(); await sql`insert into bookings (data) values (${sql.json(data)})`; }
-export async function bookings(): Promise<BookingRow[]> { const sql = await db(); return sql<BookingRow[]>`select id, data, unread, created_at::text as at from bookings order by created_at desc limit 500`; }
-export async function unreadBookings() { const sql = await db(); const [r] = await sql`select count(*)::int as n from bookings where unread`; return r.n as number; }

@@ -12,10 +12,11 @@ export const sitePages: PageInfo[] = [
   { slug: 'music', title: 'Music', about: 'Songs people can play on the site.', keys: ['tracks'], at: 'av' },
   { slug: 'reviews', title: 'Reviews', about: 'What venues, festivals and the press say about you.', keys: ['reviews'], at: 'reviews' },
   { slug: 'downloads', title: 'Downloads', about: 'Logos, photos and documents for bookers and venues.', keys: ['downloads'], at: 'downloads' },
-  { slug: 'contact', title: 'Booking & contact', about: 'How people reach you, and what the booking form asks.', keys: ['contact'], at: 'booking' },
+  { slug: 'contact', title: 'Contact & gig form', about: 'How people reach you, and what the gig request form asks.', keys: ['contact'], at: 'booking' },
   { slug: 'sharing', title: 'Google & sharing', about: 'How the site looks in Google, WhatsApp and on Facebook.', keys: ['general'] },
 ];
 export const otherPages: { slug: IconName; title: string }[] = [
+  { slug: 'calendars', title: 'Email & calendars' },
   { slug: 'history', title: 'History' },
   { slug: 'people', title: 'People' },
   { slug: 'account', title: 'My account' },

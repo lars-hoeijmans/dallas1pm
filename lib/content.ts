@@ -30,7 +30,7 @@ const img = (url: string, w: number, h: number): Img => ({ url, w, h });
 const item = (id: string, title: string, about: string): Item => ({ id, title, about, file: null, preview: null, fit: 'cover' });
 
 export const defaults: Content = {
-  hero: { photo: img('/images/band-stage.webp', 1254, 850), alt: 'Dallas 1pm live on stage: singer, two guitarists, bassist and drummer', book: 'Booking & contact', watch: 'Watch' },
+  hero: { photo: img('/images/band-stage.webp', 1254, 850), alt: 'Dallas 1pm live on stage: singer, two guitarists, bassist and drummer', book: 'Request a gig', watch: 'Watch' },
   bio: [
     { id: 'band', tab: 'The band', text: '[Who you are, where you are from and how long you have played together. Three or four sentences a booker can copy into an announcement.]' },
     { id: 'mission', tab: 'Our mission', text: '[Why Saxon, which era of the catalogue you play and what sets this tribute apart.]' },
@@ -131,7 +131,7 @@ const unique = <T extends { id: string }>(items: T[]) => {
 };
 
 const readers: { [K in SectionKey]: (v: unknown) => Content[K] } = {
-  hero(v) { const o = obj(v), d = defaults.hero; return { photo: image(o.photo) ?? d.photo, alt: line(o.alt, 200, d.alt), book: line(o.book, 24) || d.book, watch: line(o.watch, 14) || d.watch }; },
+  hero(v) { const o = obj(v), d = defaults.hero; return { photo: image(o.photo) ?? d.photo, alt: line(o.alt, 200, d.alt), book: line(o.book, 24).replace(/^Booking & contact$/, '') || d.book, watch: line(o.watch, 14) || d.watch }; },
   bio: (v) => unique(list(v, 4, (o, i) => ({ id: ident(o.id, i), tab: line(o.tab, 24), text: text(o.text, 1500) }))),
   members: (v) => unique(list(v, 8, (o, i) => ({ id: ident(o.id, i), name: line(o.name, 24), role: line(o.role, 40), photo: image(o.photo) ?? img('/images/char.webp', 700, 700), alt: line(o.alt, 200) }))),
   video(v) {

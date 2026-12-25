@@ -51,8 +51,16 @@ Photos are kept by Vercel's CDN and hardly count.
 Set `DATABASE_URL` to a local Postgres, `MEDIA_DIR` to a folder for uploads and `ADMIN_SETUP_CODE`.
 `next start` over plain http also needs `ADMIN_INSECURE_COOKIE=1`. Never set that on a real server.
 
-## Booking form
+## Gigs, email and calendars
 
-Requests appear in the admin panel under Bookings. To get them by email too, set the
-[Resend](https://resend.com) keys `RESEND_API_KEY`, `BOOKING_TO` and `BOOKING_FROM`.
-With neither, the form says the request was not sent.
+Requests from the site land in the panel under Gigs, where the band also adds gigs that came in another way.
+Confirming one sends everybody on the band list a calendar invitation; changes and cancellations follow (iCalendar
+over email, `lib/server/gigs.ts`). There is also a calendar to subscribe to, at a secret address.
+
+Mail goes out through a free Gmail account, because free mail services only send to others from a domain you own:
+
+1. Turn on 2-Step Verification for the account and make an app password at https://myaccount.google.com/apppasswords.
+2. In Vercel, add `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` and redeploy.
+3. In the panel, under Email & calendars, send a test and fill in the addresses.
+
+Without this, requests are still kept in the panel. `SMTP_HOST` and `SMTP_PORT` point it at another mail server.

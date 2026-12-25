@@ -5,7 +5,7 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', '
 export const STEP_TITLES = ['Pick a date', 'The venue', 'About you', 'Rock on'];
 const emptyFields = { venue: '', city: '', name: '', email: '', phone: '' };
 
-/** State of the three-step booking request. */
+/** State of the three-step gig request. */
 export function useBooking() {
   const preview = usePreview();
   const [step, setStep] = useState(0);
@@ -33,13 +33,13 @@ export function useBooking() {
     setError('');
     try {
       const d = date ? new Date(date) : null;
-      const res = await fetch('/api/booking', {
+      const res = await fetch('/api/gig-request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...fields, kind, date: d ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : '' }),
+        body: JSON.stringify({ ...fields, kind, day: d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '' }),
       });
       if (res.ok) setStep(3);
-      else setError(res.status === 503 ? 'Not sent: the booking form is not switched on yet. Please contact the band directly.' : 'Not sent. Please try again.');
+      else setError(res.status === 503 ? 'Not sent: the form is not switched on yet. Please contact the band directly.' : 'Not sent. Please try again.');
     } catch {
       setError('Not sent. Check your connection and try again.');
     }

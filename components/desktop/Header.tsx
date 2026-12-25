@@ -101,7 +101,7 @@ export default function Header({ ref, bio, groups, has, onSection, onBio, onDown
         ))}
       </nav>
       <MetalButton variant="red" shape="hbook" edge="#ff4a50" onPointerEnter={() => { clearTimeout(timer.current); shut(); }} onClick={run(() => onSection('booking'))}>
-        <svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="#fff" strokeWidth="2.2" aria-hidden="true"><path d="M1.5 1.5h21v15h-21zM2 2l10 8L22 2" /></svg>Booking &amp; contact
+        <svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="#fff" strokeWidth="2.2" aria-hidden="true"><path d="M1.5 1.5h21v15h-21zM2 2l10 8L22 2" /></svg>Request a gig
       </MetalButton>
       <div className={`mega ${open !== null ? 'on' : ''}`} style={{ width: size.w, height: size.h, transform: `translateX(${x}px)${open === null ? ' translateY(-10px)' : ''}` }}>
         <span className="edge" style={{ background: '#5a5e64' }} /><span className="fill" style={{ background: '#131417' }} />

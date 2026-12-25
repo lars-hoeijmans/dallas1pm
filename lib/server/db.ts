@@ -55,12 +55,18 @@ const tables = `
     author text not null,
     created_at timestamptz not null default now()
   );
+  -- Gigs. seq, invited and sent say what the band's calendars were last told.
   create table if not exists bookings (
     id uuid primary key default gen_random_uuid(),
     data jsonb not null,
     unread boolean not null default true,
     created_at timestamptz not null default now()
   );
+  alter table bookings add column if not exists status text not null default 'new';
+  alter table bookings add column if not exists seq int not null default 0;
+  alter table bookings add column if not exists invited text[] not null default '{}';
+  alter table bookings add column if not exists sent jsonb;
+  create table if not exists settings (key text primary key, value jsonb not null);
 `;
 
 /** The database, with its tables made on first use. */

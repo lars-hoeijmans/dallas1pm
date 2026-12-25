@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Content } from '@/lib/content';
-import type { BookingRow, Version } from '@/lib/server/store';
+import type { Version } from '@/lib/server/store';
 import { api, say } from './api';
 import { Dialog } from './Dialog';
 import { Card } from './fields';
@@ -13,9 +13,9 @@ import { useAdmin } from './store';
 
 const when = (at: string) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 /** Dates are shown in the reader's own time zone, which the server does not know. */
-const When = ({ at }: { at: string }) => <time dateTime={at} suppressHydrationWarning>{when(at)}</time>;
+export const When = ({ at }: { at: string }) => <time dateTime={at} suppressHydrationWarning>{when(at)}</time>;
 
-function useAct() {
+export function useAct() {
   const { toast } = useAdmin();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -23,43 +23,6 @@ function useAct() {
     setBusy(true);
     try { await work(); if (done) toast(done); router.refresh(); return true; } catch (e) { toast(say(e), { bad: true }); return false; } finally { setBusy(false); }
   } };
-}
-
-export function Bookings({ rows }: { rows: BookingRow[] }) {
-  const { act, busy } = useAct();
-  const [open, setOpen] = useState<string | null>(null);
-  const [gone, setGone] = useState<BookingRow | null>(null);
-  const show = (b: BookingRow) => { setOpen(open === b.id ? null : b.id); if (b.unread) act(() => api('PATCH', `bookings/${b.id}`, { unread: false })); };
-  if (!rows.length) return <div className="card none"><Icon name="bookings" size={40} /><h2>No requests yet</h2><p>When someone fills in the booking form on the site, it shows up here.</p></div>;
-  return (
-    <>
-      <ul className="inbox">
-        {rows.map(({ data: d, ...b }) => (
-          <li key={b.id} className={`${b.unread ? 'new' : ''} ${open === b.id ? 'open' : ''}`}>
-            <button type="button" className="inbox-top" aria-expanded={open === b.id} onClick={() => show({ data: d, ...b })}>
-              <i aria-label={b.unread ? 'New' : undefined} />
-              <span><b>{d.venue || d.name}{d.city && `, ${d.city}`}</b><small>{d.date || 'No date yet'}{d.kind && ` · ${d.kind}`}</small></span>
-              <When at={b.at} />
-            </button>
-            {open === b.id && (
-              <div className="inbox-more">
-                <dl><dt>Name</dt><dd>{d.name}</dd><dt>Email</dt><dd><a href={`mailto:${d.email}`}>{d.email}</a></dd>{d.phone && <><dt>Phone</dt><dd><a href={`tel:${d.phone.replace(/[^\d+]/g, '')}`}>{d.phone}</a></dd></>}</dl>
-                <div className="row wrap">
-                  <a className="btn red" href={`mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(`Dallas 1pm${d.date ? `, ${d.date}` : ''}`)}&body=${encodeURIComponent(`Hi ${d.name},\n\n`)}`}>Write back</a>
-                  <button type="button" className="btn quiet" disabled={busy} onClick={() => { setOpen(null); act(() => api('PATCH', `bookings/${b.id}`, { unread: true })); }}>Mark as new</button>
-                  <button type="button" className="btn quiet" onClick={() => setGone({ data: d, ...b })}>Delete</button>
-                </div>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-      <Dialog open={gone !== null} onClose={() => setGone(null)} title="Delete this request?">
-        <p>The request from {gone?.data.name} is gone for good.</p>
-        <div className="row end"><button type="button" className="btn" onClick={() => setGone(null)}>Keep it</button><button type="button" className="btn red" disabled={busy} onClick={async () => { if (await act(() => api('DELETE', `bookings/${gone!.id}`), 'Request deleted.')) setGone(null); }}>Delete</button></div>
-      </Dialog>
-    </>
-  );
 }
 
 export function History({ rows }: { rows: Version[] }) {

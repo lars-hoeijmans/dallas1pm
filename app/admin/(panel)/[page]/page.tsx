@@ -1,16 +1,20 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Editor from '@/components/admin/editors';
-import { Account, Bookings, History, People } from '@/components/admin/manage';
+import { Calendars, Gigs } from '@/components/admin/gigs';
+import { Account, History, People } from '@/components/admin/manage';
 import { sitePages } from '@/components/admin/pages';
 import { pageUser } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
-import { bookings, versions } from '@/lib/server/store';
+import * as gigs from '@/lib/server/gigs';
+import { hasMail, sender } from '@/lib/server/mail';
+import { versions } from '@/lib/server/store';
 
 type Props = { params: Promise<{ page: string }> };
 
 const others: Record<string, [string, string]> = {
-  bookings: ['Bookings', 'Requests from the booking form on the site.'],
+  gigs: ['Gigs', 'Requests from the site, and everything that is planned.'],
+  calendars: ['Email & calendars', 'Who hears about gig requests, and how gigs get into everyone’s calendar.'],
   history: ['History', 'Every time someone publishes, the version before it is kept here.'],
   people: ['People', 'Everyone who can change the site.'],
   account: ['My account', 'Your name and password.'],
@@ -29,7 +33,15 @@ export default async function AdminPage({ params }: Props) {
   if (!words || (page === 'people' && me.role !== 'owner')) notFound();
 
   let body = <Editor slug={page} />;
-  if (page === 'bookings') body = <Bookings rows={(await bookings()).map((b) => ({ ...b }))} />;
+  if (page === 'gigs') {
+    const [rows, s] = await Promise.all([gigs.list(), gigs.settings()]);
+    body = <Gigs rows={rows} mail={hasMail} notify={s.notify} band={s.band} fault={s.fault} />;
+  }
+  if (page === 'calendars') {
+    const token = await gigs.feedToken();
+    const s = await gigs.settings();
+    body = <Calendars key={[...s.notify, '|', ...s.band].join()} mail={hasMail} from={sender} notify={s.notify} band={s.band} feed={`/calendar/${token}.ics`} storedFault={s.fault} />;
+  }
   if (page === 'history') body = <History rows={(await versions()).map((v) => ({ ...v }))} />;
   if (page === 'account') body = <Account />;
   if (page === 'people') {

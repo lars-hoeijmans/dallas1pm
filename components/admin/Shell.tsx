@@ -88,7 +88,7 @@ export default function Shell({ unread, children }: { unread: number; children: 
         <Link href="/admin" className="brand"><img src="/images/wordmark.webp" alt="Dallas 1pm" width={150} /></Link>
         <nav aria-label="Admin">
           {item('', 'Overview', 'overview')}
-          {item('bookings', 'Bookings', 'bookings', unread > 0 && <b className="badge" aria-label={`${unread} new`}>{unread}</b>)}
+          {item('gigs', 'Gigs', 'gigs', unread > 0 && <b className="badge" aria-label={`${unread} new`}>{unread}</b>)}
           <h2>The site</h2>
           {sitePages.map((p) => item(p.slug, p.title, p.slug, changed.includes(p) && <i className="dot" title="Not on the site yet" />))}
           <h2>Behind the scenes</h2>

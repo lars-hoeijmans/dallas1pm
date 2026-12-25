@@ -39,9 +39,9 @@ export function useStage(options: Options) {
     burn(p: number) {
       const pin = opt.current.root.current?.querySelector('.pin');
       smoke.current?.air(p, opt.current.scroller.current!.scrollTop);
-      if (!pin || calm()) return;
-      if (metal.current) metal.current.hero = clamp(1 - p * 1.5);
-      if (p > 0 || pin.classList.contains('on')) pin.classList.toggle('on', !!smoke.current?.burn(p));
+      const drawn = p > 0 || pin?.classList.contains('on') ? !!smoke.current?.burn(p) : false;
+      if (drawn) pin?.classList.add('on');
+      else { pin?.classList.remove('on'); api.current.rest(p >= 1); }
     },
     /** Short hops scroll. Longer ones go through the smoke. */
     travel(top: number, now = false) {
@@ -66,8 +66,8 @@ export function useStage(options: Options) {
     const still = calm();
     const mouse = matchMedia('(hover: hover)').matches;
     resting.current = false;
-    const m = new Metal(el, sc, { hover: mouse, still, brief: false, ambient: () => !still && (!resting.current || opt.current.playing()) });
-    const s = new Smoke(el, sc, { still, brief: false });
+    const m = new Metal(el, sc, { hover: mouse, still, brief: false, quiet: () => !!smoke.current?.busy(), ambient: () => !still && (!resting.current || opt.current.playing()) });
+    const s = new Smoke(el, sc, { still, brief: false, onBurn: (p: number) => { m.hero = clamp(1 - p * 1.5); api.current.rest(p >= 1); } });
     metal.current = m;
     smoke.current = s;
 
@@ -103,7 +103,8 @@ export function useStage(options: Options) {
     const mo = new MutationObserver(() => {
       m.kick(700);
       clearTimeout(again);
-      again = window.setTimeout(() => { m.collect(); m.kick(300); }, 140);
+      const look = () => { if (s.busy()) again = window.setTimeout(look, 200); else { m.collect(); m.kick(300); } };
+      again = window.setTimeout(look, 140);
     });
     mo.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
 

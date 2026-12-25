@@ -62,7 +62,6 @@ export default function DesktopSite({ active }: { active: boolean }) {
     }
     q('[data-hdr]').classList.toggle('tight', y > 60);
     stage.burn(p);
-    stage.rest(p >= 1);
     q('[data-prog]').style.transform = `scaleX(${Math.min(1, y / l.max).toFixed(4)})`;
     let k = 0;
     l.sections.forEach((t, i) => { if (y + l.height * 0.45 >= t) k = i; });

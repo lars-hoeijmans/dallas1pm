@@ -79,11 +79,9 @@ export default function MobileSite({ active }: { active: boolean }) {
     if (!calm()) {
       // The first heading comes out of the fire red-hot and cools to white.
       const heat = 1 - clamp((p - 0.3) / 0.38);
-      const h = q('[data-hot]');
-      h.style.setProperty('--heat', heat.toFixed(2));
+      q('[data-hot]').style.opacity = heat.toFixed(2);
     }
     stage.burn(p);
-    stage.rest(p >= 1);
     q('[data-prog]').style.transform = `scaleX(${Math.min(1, y / l.max).toFixed(4)})`;
     let k = 0;
     l.sections.forEach((t, i) => { if (y + l.height * 0.42 >= t) k = i; });
@@ -124,7 +122,7 @@ export default function MobileSite({ active }: { active: boolean }) {
 
   const jump = (id: string) => {
     const i = sections().findIndex((s) => s.dataset.sec === id);
-    if (i >= 0) stage.travel(sections()[i].offsetTop + (i ? 24 : 0));
+    if (i >= 0) stage.travel(sections()[i].offsetTop + (id === 'bio' ? -44 : i ? 24 : 0));
   };
   const openSheet = () => { if (booking.step === 3) booking.reset(); setSheet(true); };
   const closeSheet = () => setSheet(false);
@@ -185,7 +183,7 @@ export default function MobileSite({ active }: { active: boolean }) {
           </div></div>
 
           <section data-sec="bio">
-            <h2 data-hot>Band bio</h2><Rule />
+            <div style={{ position: 'relative' }}><h2>Band bio</h2><span className="hot" data-hot aria-hidden="true">Band bio</span></div><Rule />
             <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '34px 0 24px' }} />
             <Panes value={bioTab} className="lead" style={{ minHeight: 150 }}>{bio.map((b) => ({ node: b.text }))}</Panes>
             <div className="rail" data-rail tabIndex={0} aria-label="Line-up" style={{ marginTop: 32 }} onScroll={() => requestAnimationFrame(() => { if (root.current) paintRail(); })}>

@@ -145,7 +145,7 @@ export function Calendars({ notify, band, mail, from, feed, storedFault }: { mai
       <Card title="Whose calendar do gigs go in?" about="When you confirm a gig, everyone here gets a calendar invitation. Changes and cancellations follow by themselves.">{list('band', band, 'Email addresses of the band', 'One per line. Someone you add gets all confirmed gigs that are still to come.')}
         {mail && split(who.band).includes(from) && <p className="note after">{from} sends the invitations, and Google does not always show those in the sender’s own calendar. Use the calendar link below for that account.</p>}
       </Card>
-      <Card title="Or follow all gigs in one calendar" about="An extra calendar with every gig, including the ones still in talks. Google checks it for changes a few times a day, so invitations are faster. Using both shows a gig twice.">
+      <Card title="Or follow all gigs in one calendar" about="An extra calendar with every confirmed gig. Google checks it for changes a few times a day, so invitations are faster. Using both shows a gig twice.">
         <div className="row wrap">
           <button type="button" className="btn" onClick={() => window.open(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(url().replace(/^https?/, 'webcal'))}`, '_blank', 'noopener')}>Add to Google Calendar</button>
           <button type="button" className="btn" onClick={() => { location.href = url().replace(/^https?/, 'webcal'); }}>Add on iPhone or Mac</button>

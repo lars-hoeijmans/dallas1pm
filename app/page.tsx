@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Site from '@/components/Site';
 import { ContentProvider } from '@/lib/ContentContext';
+import { taken } from '@/lib/server/gigs';
 import { siteContent } from '@/lib/server/store';
 
-// Built ahead of time and rebuilt on publish. The timer is a safety net.
+// Built ahead of time and rebuilt on publish and when a gig changes. The timer is a safety net.
 export const dynamic = 'force-static';
 export const revalidate = 600;
 
@@ -18,5 +19,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  return <ContentProvider content={await siteContent()}><Site /></ContentProvider>;
+  const [content, days] = await Promise.all([siteContent(), taken()]);
+  return <ContentProvider content={content} taken={days}><Site /></ContentProvider>;
 }

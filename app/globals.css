@@ -140,7 +140,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font:600 17px/1 var(--font-cond),sans-serif}
 .m .cal button,.m .cal span{height:40px;display:grid;place-items:center;position:relative}
 .m .cal button[aria-pressed=true]{background:#d3121d;clip-path:polygon(24% 0,76% 0,100% 50%,76% 100%,24% 100%,0 50%)}
-.m .cal button:disabled{color:#686d73;cursor:default}
+.m .cal button:disabled{color:#686d73;cursor:default}.m .cal .booked{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#a3323a}
 .m .chip{height:44px;padding:0 16px!important;border:1px solid #5a5e64!important;font:600 18px/1 var(--font-cond),sans-serif!important;transition:background .2s,border-color .2s}
 .m .chip[aria-pressed=true]{background:#b80f19!important;border-color:#ff4a50!important}
 .m .fld{position:relative;display:block}

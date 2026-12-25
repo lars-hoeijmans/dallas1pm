@@ -3,7 +3,7 @@ import { after } from 'next/server';
 import { isEmail, readGig } from '@/lib/gigs';
 import { callerIp, Refused, throttle } from '@/lib/server/auth';
 import { hasDatabase } from '@/lib/server/db';
-import { announce, request as keep } from '@/lib/server/gigs';
+import { announce, request as keep, taken } from '@/lib/server/gigs';
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -12,6 +12,7 @@ export async function POST(request: Request) {
   if (!hasDatabase) return Response.json({ error: 'not_configured' }, { status: 503 });
   try {
     await throttle(`booking:${await callerIp()}`, 10, 60);
+    if (gig.day && (await taken()).includes(gig.day)) return Response.json({ error: 'taken' }, { status: 409 });
     await keep(gig);
   } catch (e) {
     if (e instanceof Refused) return Response.json({ error: 'too_many' }, { status: 429 });

@@ -40,8 +40,9 @@ function Calendar({ booking }: { booking: Booking }) {
         {first && Array.from({ length: (first.getDay() + 6) % 7 }, (_, i) => <span key={`blank${i}`} />)}
         {first && Array.from({ length: count }, (_, i) => {
           const d = new Date(first.getFullYear(), first.getMonth(), i + 1);
+          const booked = d >= today! && booking.isTaken(d.getTime());
           return (
-            <button key={d.getTime()} type="button" disabled={d < today!} aria-pressed={date === d.getTime()} aria-label={`${i + 1} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`} onClick={() => booking.setDate(d.getTime())}>{i + 1}</button>
+            <button key={d.getTime()} type="button" className={booked ? 'booked' : undefined} title={booked ? 'Already booked' : undefined} disabled={d < today! || booked} aria-pressed={date === d.getTime()} aria-label={`${i + 1} ${MONTHS[d.getMonth()]} ${d.getFullYear()}${booked ? ', already booked' : ''}`} onClick={() => booking.setDate(d.getTime())}>{i + 1}</button>
           );
         })}
       </div>
@@ -59,6 +60,7 @@ export default function BookingSteps({ booking, doneLabel, onDone }: { booking: 
     <div className="steps">
       <div className="step" style={place(0)}>
         <Calendar booking={booking} />
+        {step === 0 && error && <p className="formerr" role="alert">{error}</p>}
         <span style={{ flex: 1 }} />
         <MetalButton variant="red" onClick={booking.next} style={{ width: '100%', flex: 'none' }}>
           {picked ? `Continue with ${picked.getDate()} ${MONTHS[picked.getMonth()]}` : 'No date yet'}
@@ -74,7 +76,7 @@ export default function BookingSteps({ booking, doneLabel, onDone }: { booking: 
       </div>
       <div className="step" style={place(2)}>
         <div style={{ display: 'grid', gap: 14, paddingTop: 8 }}><Field booking={booking} id="name" /><Field booking={booking} id="email" /><Field booking={booking} id="phone" /></div>
-        {error && <p className="formerr" role="alert">{error}</p>}
+        {step === 2 && error && <p className="formerr" role="alert">{error}</p>}
         <span style={{ flex: 1, minHeight: 20 }} />
         <div style={pair}><Back booking={booking} /><MetalButton variant="red" onClick={booking.send} disabled={sending}>{sending ? 'Sending…' : 'Send request'}</MetalButton></div>
       </div>

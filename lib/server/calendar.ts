@@ -36,7 +36,7 @@ function event({ id, gig, status, seq }: Entry, more: string[] = []) {
   const contact = [gig.name, gig.phone].filter(Boolean).join(', ');
   const about = [gig.kind, gig.notes, contact && `Contact: ${contact}`].filter(Boolean).join('\n\n');
   return ['BEGIN:VEVENT', `UID:gig-${id}@dallas1pm`, `SEQUENCE:${seq}`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, ...times(gig),
-    `SUMMARY:${safe(`${status === 'talks' ? 'Option: ' : ''}Dallas 1pm: ${titleOf(gig)}`)}`, ...(placeOf(gig) ? [`LOCATION:${safe(placeOf(gig))}`] : []), ...(about ? [`DESCRIPTION:${safe(about)}`] : []), ...more, 'END:VEVENT'];
+    `SUMMARY:${safe(`Dallas 1pm: ${titleOf(gig)}`)}`, ...(placeOf(gig) ? [`LOCATION:${safe(placeOf(gig))}`] : []), ...(about ? [`DESCRIPTION:${safe(about)}`] : []), ...more, 'END:VEVENT'];
 }
 
 const wrap = (method: string, events: string[][], more: string[] = []) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dallas 1pm//Gigs//EN', 'CALSCALE:GREGORIAN', `METHOD:${method}`, ...more, ...ZONE, ...events.flat(), 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
@@ -49,4 +49,4 @@ export const invitation = (method: 'REQUEST' | 'CANCEL', entry: Entry, from: str
 ])]);
 
 /** All gigs as one calendar to subscribe to. */
-export const calendar = (entries: Entry[]) => wrap('PUBLISH', entries.map((e) => event(e, [`STATUS:${e.status === 'confirmed' ? 'CONFIRMED' : 'TENTATIVE'}`])), ['X-WR-CALNAME:Dallas 1pm gigs', 'X-WR-TIMEZONE:Europe/Amsterdam', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H']);
+export const calendar = (entries: Entry[]) => wrap('PUBLISH', entries.map((e) => event(e, ['STATUS:CONFIRMED'])), ['X-WR-CALNAME:Dallas 1pm gigs', 'X-WR-TIMEZONE:Europe/Amsterdam', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H']);

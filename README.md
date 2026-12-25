@@ -56,6 +56,7 @@ Set `DATABASE_URL` to a local Postgres, `MEDIA_DIR` to a folder for uploads and 
 Requests from the site land in the panel under Gigs, where the band also adds gigs that came in another way.
 Confirming one sends everybody on the band list a calendar invitation; changes and cancellations follow (iCalendar
 over email, `lib/server/gigs.ts`). There is also a calendar to subscribe to, at a secret address.
+Only confirmed gigs reach a calendar, and only their dates reach the site, where those days cannot be picked.
 
 Mail goes out through a free Gmail account, because free mail services only send to others from a domain you own:
 

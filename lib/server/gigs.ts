@@ -1,9 +1,10 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
+import { revalidatePath } from 'next/cache';
 import { dayInWords, readGig, titleOf, today, type Gig, type GigRow, type Notify, type Status } from '../gigs';
 import { Refused, sameSecret } from './auth';
 import { calendar, invitation, type Entry } from './calendar';
-import { db } from './db';
+import { db, hasDatabase } from './db';
 import { hasMail, send, sender } from './mail';
 
 type Settings = Notify & { feed: string; panel: string; fault: string };
@@ -55,6 +56,14 @@ export async function list(): Promise<GigRow[]> {
 }
 export async function unread() { const sql = await db(); const [r] = await sql`select count(*)::int as n from bookings where unread`; return r.n as number; }
 
+/** Days with a confirmed gig, for the calendar on the site. Only the dates: the rest is nobody's business. */
+export async function taken(): Promise<string[]> {
+  if (!hasDatabase) return [];
+  const sql = await db();
+  const rows = await sql<Row[]>`select data from bookings where status = 'confirmed'`;
+  return [...new Set(rows.map((r) => readGig(r.data).day).filter((d) => d >= today()))].sort();
+}
+
 /** Brings everyone's calendar in line with one gig: invites, changes and cancellations. Gives the number of people told. */
 async function sync(id: string, off = false): Promise<number> {
   const sql = await db();
@@ -101,6 +110,7 @@ export async function save(id: string | null, input: Record<string, unknown>) {
     ? await sql`update bookings set data = ${sql.json(gig)}, status = ${status}, unread = false where id = ${id} returning id`
     : await sql`insert into bookings (data, status, unread) values (${sql.json(gig)}, ${status}, false) returning id`;
   if (!row) throw new Refused(404, 'That gig is no longer there.');
+  revalidatePath('/');
   return { id: row.id as string, ...(await told(row.id)) };
 }
 export async function remove(id: string) {
@@ -108,6 +118,7 @@ export async function remove(id: string) {
   const r = await rowOf(id);
   if (r.invited.length) await sync(id, true); // never leaves a gig behind in people's calendars
   await sql`delete from bookings where id = ${id}`;
+  revalidatePath('/');
 }
 
 /** Someone was added to or taken off the band's list: the coming gigs follow. */
@@ -137,11 +148,11 @@ export async function announce(gig: Gig) {
   } catch (e) { await change({ fault: e instanceof Refused ? e.message : 'The email could not be sent.' }); }
 }
 
-/** The calendar people can subscribe to: confirmed gigs, and the ones in talks as options. */
+/** The calendar people can subscribe to: confirmed gigs only. */
 export async function feed(token: string): Promise<string | null> {
   const s = await settings();
   if (!s.feed || !sameSecret(token, s.feed)) return null;
   const sql = await db();
-  const rows = await sql<Row[]>`select id, data, status, seq from bookings where status in ('talks', 'confirmed') order by created_at desc limit 1000`;
+  const rows = await sql<Row[]>`select id, data, status, seq from bookings where status = 'confirmed' order by created_at desc limit 1000`;
   return calendar(rows.map((r): Entry => ({ id: r.id, gig: readGig(r.data), status: r.status, seq: r.seq })).filter((e) => e.gig.day));
 }

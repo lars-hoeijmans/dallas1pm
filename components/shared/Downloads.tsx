@@ -24,7 +24,7 @@ export function DownloadButton({ href, file, withIcon }: { href: string; file: s
 
 /** Files that are listed but not uploaded yet. */
 export const PendingFiles = ({ files }: { files: { title: string; about: string }[] }) => files.map((f) => (
-  <div key={f.title} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, minHeight: 86, borderBottom: '1px solid #2b2d31' }}>
+  <div key={f.title} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, minHeight: 86, borderBottom: '1px solid rgba(200,205,210,.2)' }}>
     <div>
       <span className="cond" style={{ fontSize: 24, display: 'block', fontWeight: 700 }}>{f.title}</span>
       <span style={{ color: '#a5aab0', fontSize: 16 }}>{f.about}</span>

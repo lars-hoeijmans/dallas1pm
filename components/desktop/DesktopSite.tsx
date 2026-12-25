@@ -10,6 +10,7 @@ import { calm, clamp, css } from '@/lib/util';
 import BookingSteps, { Ticks } from '../shared/BookingSteps';
 import { DownloadButton, PaperToggle, PendingFiles, paperStyle } from '../shared/Downloads';
 import { ArrowIcon, Embers, PlayIcon } from '../shared/Icons';
+import Ground, { Rule } from '../shared/Ground';
 import { MetalButton } from '../shared/Metal';
 import Player from '../shared/Player';
 import { ReviewDeck, useDeck } from '../shared/ReviewDeck';
@@ -128,6 +129,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
 
       <div className="scroll" ref={scroller}>
         <main>
+          <Ground />
           <div className="pin" data-sec="top"><div className="hero" data-hero>
             <div className="hbg" data-hbg />
             <div className="beam" style={css({ left: '6%', background: 'linear-gradient(180deg,rgba(220,230,255,.4),transparent 90%)', '--a': '-20deg', '--b': '6deg' })} />
@@ -156,31 +158,31 @@ export default function DesktopSite({ active }: { active: boolean }) {
 
           <section data-sec="bio"><div className="wrap">
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)', gap: 72, alignItems: 'start' }}>
-              <h2 data-words><Word>Band</Word> <Word>bio</Word></h2>
+              <div><h2 data-words><Word>Band</Word> <Word>bio</Word></h2><Rule /></div>
               <div>
                 <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '14px 0 30px' }} />
-                <Panes value={bioTab} style={{ fontSize: 27, lineHeight: 1.45, color: '#d9dcdf', minHeight: 200 }}>{bio.map((b) => ({ node: b.text }))}</Panes>
+                <Panes value={bioTab} className="lead" style={{ minHeight: 200 }}>{bio.map((b) => ({ node: b.text }))}</Panes>
               </div>
             </div>
             <div className="acc" data-rise role="group" aria-label="Line-up">
               {members.map((m, i) => (
                 <button key={m.img} type="button" className={`am ${member === i ? 'on' : ''}`} onPointerEnter={() => setMember(i)} onFocus={() => setMember(i)} onClick={() => setMember(i)}>
                   <Image src={m.img} alt={m.alt} width={460} height={575} sizes="500px" />
-                  <div><span className="cond" style={{ display: 'block', fontSize: 52, lineHeight: 1, fontWeight: 700 }}>{m.name}</span><span style={{ color: '#d0d4d8', fontSize: 20 }}>{m.role}</span></div>
+                  <div><span className="nm">{m.name}</span><span className="rd">{m.role}</span></div>
                 </button>
               ))}
             </div>
           </div></section>
 
           <section data-sec="av"><div className="wrap">
-            <h2 data-words style={{ marginBottom: 56, whiteSpace: 'nowrap' }}><Word>Audio</Word> <Word>/</Word> <Word>Video</Word></h2>
+            <h2 data-words style={{ whiteSpace: 'nowrap' }}><Word>Audio</Word> <Word>/</Word> <Word>Video</Word></h2><Rule /><div style={{ height: 52 }} />
             <div className="pwrap"><Player show={show} wide /></div>
             <div className="trk2" data-audio><TrackList show={show} titleSize={28} /></div>
           </div></section>
 
           <section data-sec="reviews"><div className="wrap two">
             <div>
-              <h2 data-words><Word>Reviews</Word></h2>
+              <h2 data-words><Word>Reviews</Word></h2><Rule />
               <div style={{ display: 'flex', alignItems: 'center', gap: 28, marginTop: 48 }}>
                 <span className="cond" style={{ order: 2, fontSize: 26, color: '#c9cdd1' }}>{deck.position} of 3</span>
                 <MetalButton variant="dark" edge="#7d8288" style={{ width: 170 }} onClick={deck.next}>Next <ArrowIcon /></MetalButton>
@@ -194,6 +196,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
               <h2 data-words><Word>Downloads</Word></h2>
               <div style={{ flex: '0 0 440px', paddingBottom: 8 }}><Segmented labels={downloadTabs} value={dlTab} onChange={setDl} style={{ margin: 0 }} /></div>
             </div>
+            <Rule /><div style={{ height: 40 }} />
             <Panes value={dlTab}>{[
               { className: 'bento', node: (
                 <>
@@ -227,7 +230,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
 
           <section data-sec="booking" style={{ marginTop: 170, padding: '150px 0 80px', isolation: 'isolate', overflow: 'hidden' }}>
             <div className="hbg" style={{ zIndex: -1, inset: 0, backgroundPosition: '50% 100%' }} />
-            <div style={{ position: 'absolute', zIndex: -1, inset: 0, background: 'linear-gradient(180deg,#070708,rgba(7,7,8,.1) 45%,rgba(7,7,8,.3) 78%,rgba(7,7,8,.88))' }} />
+            <div style={{ position: 'absolute', zIndex: -1, inset: 0, background: 'linear-gradient(180deg,rgba(7,7,8,.6),rgba(7,7,8,.1) 45%,rgba(7,7,8,.3) 78%,rgba(7,7,8,.88))' }} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
             <div className="wrap" style={{ position: 'relative' }}>
               <div className="two" style={{ alignItems: 'start' }}>

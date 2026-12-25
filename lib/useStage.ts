@@ -38,6 +38,7 @@ export function useStage(options: Options) {
     /** Dissolve the hero, 0 to 1. Pins it in place only when the effect can really be drawn. */
     burn(p: number) {
       const pin = opt.current.root.current?.querySelector('.pin');
+      smoke.current?.air(p, opt.current.scroller.current!.scrollTop);
       if (!pin || calm()) return;
       if (metal.current) metal.current.hero = clamp(1 - p * 1.5);
       if (p > 0 || pin.classList.contains('on')) pin.classList.toggle('on', !!smoke.current?.burn(p));
@@ -86,7 +87,12 @@ export function useStage(options: Options) {
       frame = requestAnimationFrame(() => { frame = 0; m.kick(200); opt.current.paint(); });
     };
     sc.addEventListener('scroll', onScroll, { passive: true });
-    const measure = () => { opt.current.measure(); onScroll(); };
+    const measure = () => {
+      opt.current.measure();
+      // Lets each section's glowing cracks line up with the ground they are in
+      el.querySelectorAll('section').forEach((s) => s.style.setProperty('--gy', `${-s.offsetTop}px`));
+      onScroll();
+    };
     const ro = new ResizeObserver(measure);
     ro.observe(sc);
     if (sc.firstElementChild) ro.observe(sc.firstElementChild);

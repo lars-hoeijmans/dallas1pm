@@ -65,12 +65,12 @@ export function ReviewDeck({ deck, style }: { deck: ReturnType<typeof useDeck>; 
             onPointerUp={up}
             onPointerCancel={up}
           >
-            <span className="edge" style={{ background: top ? 'linear-gradient(160deg,#c9cdd1,#4a4e53 45%,#8a8f95)' : '#45494e' }} />
-            <div className="fill" style={{ background: 'linear-gradient(160deg,#1f2024,#111214)', padding: '30px 26px 24px' }}>
+            <span className="edge" style={{ background: top ? 'linear-gradient(160deg,#fff,#7d858d 22%,#2f3236 50%,#c9d0d6 78%,#6b7279)' : '#45494e' }} />
+            <div className="fill" style={{ background: 'linear-gradient(160deg,rgba(52,50,54,.82),rgba(17,16,18,.9) 55%,rgba(38,14,16,.88)),#141315 url(/images/char.webp) center/700px', padding: '30px 26px 24px' }}>
               <div style={{ height: '100%', display: 'flex', flexDirection: 'column', opacity: top ? 1 : 0, transition: 'opacity .3s' }}>
-                <svg width="44" height="34" viewBox="0 0 44 34" aria-hidden="true"><path fill="#d3121d" d="M0 34V16L10 0h8l-6 15h7v19zM24 34V16L34 0h8l-6 15h7v19z" /></svg>
-                <p style={{ margin: '22px 0 0', flex: 1, font: '600 31px/1.12 var(--font-cond), sans-serif' }}>{r.quote}</p>
-                <div><span className="cond" style={{ fontSize: 20, display: 'block' }}>{r.name}</span><span style={{ color: '#a5aab0' }}>{r.from}</span></div>
+                <svg width="58" height="45" viewBox="0 0 44 34" aria-hidden="true" style={{ filter: 'drop-shadow(0 0 12px rgba(255,50,30,.45))' }}><path fill="#e0141f" d="M0 34V16L10 0h8l-6 15h7v19zM24 34V16L34 0h8l-6 15h7v19z" /></svg>
+                <p style={{ margin: '22px 0 0', flex: 1, font: 'italic 500 33px/1.1 var(--font-read), serif' }}>{r.quote}</p>
+                <div><span className="cond" style={{ fontSize: 20, display: 'block' }}>{r.name}</span><span className="rd">{r.from}</span></div>
               </div>
             </div>
           </div>

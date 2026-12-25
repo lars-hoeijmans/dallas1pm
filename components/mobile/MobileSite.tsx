@@ -10,6 +10,7 @@ import { calm, clamp, css } from '@/lib/util';
 import BookingSteps, { Ticks } from '../shared/BookingSteps';
 import { DownloadButton, PaperToggle, PendingFiles, paperStyle } from '../shared/Downloads';
 import { ArrowIcon, Embers, PlayIcon } from '../shared/Icons';
+import Ground, { Rule } from '../shared/Ground';
 import { MetalButton, Plate } from '../shared/Metal';
 import Player from '../shared/Player';
 import { ReviewDeck, useDeck } from '../shared/ReviewDeck';
@@ -79,8 +80,7 @@ export default function MobileSite({ active }: { active: boolean }) {
       // The first heading comes out of the fire red-hot and cools to white.
       const heat = 1 - clamp((p - 0.3) / 0.38);
       const h = q('[data-hot]');
-      h.style.color = heat ? `color-mix(in srgb, #ff7a3c ${(heat * 100).toFixed(0)}%, #f1f2f3)` : '';
-      h.style.textShadow = heat ? `0 0 ${(heat * 26).toFixed(0)}px rgba(255,60,24,${(heat * 0.85).toFixed(2)})` : '';
+      h.style.setProperty('--heat', heat.toFixed(2));
     }
     stage.burn(p);
     stage.rest(p >= 1);
@@ -117,7 +117,7 @@ export default function MobileSite({ active }: { active: boolean }) {
     const cards = Array.from(rail.children) as HTMLElement[];
     const f = rail.scrollLeft / Math.max(1, cards[1].offsetLeft - cards[0].offsetLeft);
     const at = rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 4 ? cards.length - 1 : Math.round(f);
-    cards.forEach((c, i) => { (c.firstElementChild as HTMLElement).style.transform = `translate3d(${(clamp(i - f, -1, 1) * -7).toFixed(2)}%,0,0)`; });
+    cards.forEach((c, i) => { c.querySelector('img')!.style.transform = `translate3d(${(clamp(i - f, -1, 1) * -7).toFixed(2)}%,0,0)`; });
     q('[data-ticks]').childNodes.forEach((t, i) => (t as HTMLElement).classList.toggle('on', i <= at));
   };
   useEffect(() => { if (active) paintRail(); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -164,6 +164,7 @@ export default function MobileSite({ active }: { active: boolean }) {
     <div className="m" ref={root} onKeyDown={onKey}>
       <div className={`scroll ${sheet ? 'back' : ''}`} ref={scroller}>
         <main>
+          <Ground />
           <div className="pin" data-sec="top"><div className="hero" data-hero>
             <div className="hbg" data-hbg />
             <div className="beam" style={css({ left: '4%', background: 'linear-gradient(180deg,rgba(255,70,76,.85),transparent 92%)', '--a': '-16deg', '--b': '7deg' })} />
@@ -184,14 +185,14 @@ export default function MobileSite({ active }: { active: boolean }) {
           </div></div>
 
           <section data-sec="bio">
-            <h2 data-hot>Band bio</h2>
+            <h2 data-hot>Band bio</h2><Rule />
             <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '34px 0 24px' }} />
-            <Panes value={bioTab} style={{ fontSize: 21, lineHeight: 1.45, color: '#d9dcdf', minHeight: 150 }}>{bio.map((b) => ({ node: b.text }))}</Panes>
+            <Panes value={bioTab} className="lead" style={{ minHeight: 150 }}>{bio.map((b) => ({ node: b.text }))}</Panes>
             <div className="rail" data-rail tabIndex={0} aria-label="Line-up" style={{ marginTop: 32 }} onScroll={() => requestAnimationFrame(() => { if (root.current) paintRail(); })}>
               {members.map((m) => (
                 <div className="mem" key={m.img}>
                   <Image src={m.img} alt={m.alt} width={460} height={575} sizes="(max-width: 480px) 90vw, 430px" />
-                  <div><span className="cond" style={{ display: 'block', fontSize: 34, lineHeight: 1, fontWeight: 700 }}>{m.name}</span><span style={{ color: '#c9cdd1' }}>{m.role}</span></div>
+                  <div><span className="nm">{m.name}</span><span className="rd">{m.role}</span></div>
                 </div>
               ))}
             </div>
@@ -199,13 +200,13 @@ export default function MobileSite({ active }: { active: boolean }) {
           </section>
 
           <section data-sec="av">
-            <h2 data-rise>Audio<br />/ Video</h2>
+            <h2 data-rise>Audio<br />/ Video</h2><Rule />
             <div className="pwrap" data-rise style={{ marginTop: 34 }}><Player show={show} /></div>
             <div style={{ marginTop: 36 }}><TrackList show={show} titleSize={23} /></div>
           </section>
 
           <section data-sec="reviews">
-            <h2 data-rise>Reviews</h2>
+            <h2 data-rise>Reviews</h2><Rule />
             <ReviewDeck deck={deck} style={{ marginTop: 38 }} />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span className="cond" style={{ fontSize: 20, color: '#c9cdd1' }}>{deck.position} of 3</span>
@@ -214,8 +215,8 @@ export default function MobileSite({ active }: { active: boolean }) {
           </section>
 
           <section data-sec="downloads">
-            <h2 data-rise style={{ fontSize: 70 }}>Downloads</h2>
-            <p data-rise style={{ margin: '22px 0 0', fontSize: 19, lineHeight: 1.45, color: '#c9cdd1' }}>Everything you need to announce and stage the show.</p>
+            <h2 data-rise style={{ fontSize: 70 }}>Downloads</h2><Rule />
+            <p data-rise className="lead" style={{ margin: '24px 0 0' }}>Everything you need to announce and stage the show.</p>
             <Segmented labels={downloadTabs} value={dlTab} onChange={setDl} style={{ margin: '28px 0 20px' }} />
             <Panes value={dlTab}>{[
               { node: (
@@ -250,7 +251,7 @@ export default function MobileSite({ active }: { active: boolean }) {
 
           <section data-sec="booking" style={{ marginTop: 104, padding: '130px 20px 170px', isolation: 'isolate', overflow: 'hidden' }}>
             <div className="hbg" style={{ zIndex: -1, inset: 0, backgroundPosition: '88% 100%' }} />
-            <div style={{ position: 'absolute', zIndex: -1, inset: 0, background: 'linear-gradient(180deg,#070708,rgba(7,7,8,.1) 45%,rgba(7,7,8,.35) 78%,rgba(7,7,8,.85))' }} />
+            <div style={{ position: 'absolute', zIndex: -1, inset: 0, background: 'linear-gradient(180deg,rgba(7,7,8,.6),rgba(7,7,8,.1) 45%,rgba(7,7,8,.35) 78%,rgba(7,7,8,.85))' }} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
             <h2 data-rise>Bring<br />the band<br />to your<br />stage</h2>
             <MetalButton variant="red" data-rise="" onClick={openSheet} style={{ width: '100%', height: 64, margin: '38px 0 34px', fontSize: 23 }}>Booking &amp; contact</MetalButton>

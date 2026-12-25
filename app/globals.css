@@ -39,10 +39,8 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .btn>span:last-child{position:relative;text-shadow:0 1px 2px rgba(0,0,0,.6);display:flex;align-items:center;gap:12px}
 /* top bar */
 .m .top{position:absolute;z-index:20;top:0;left:0;right:0;height:96px;background:linear-gradient(180deg,#070708 45%,rgba(7,7,8,0));transform:translateY(-101%);transition:transform .42s var(--ease);pointer-events:none}
-.m .top.on{transform:none}
 .m .top .tbar{position:absolute;left:8px;right:8px;top:16px;height:40px;--c:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 .m .top .tplate{position:absolute;left:50%;top:16px;width:232px;height:68px;margin-left:-116px;--c:polygon(0 0,100% 0,100% 40px,calc(100% - 28px) 100%,28px 100%,0 40px)}
-.m .top img{position:absolute;left:50%;top:3px;height:76px;transform:translateX(-50%);display:block;filter:drop-shadow(0 3px 5px rgba(0,0,0,.65))}
 .m .prog{position:absolute;top:0;left:0;right:0;height:2px;background:#ff3b41;transform:scaleX(0);transform-origin:0 0}
 /* dock */
 .m .dock{--c:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);position:absolute;z-index:30;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));height:70px;transition:transform .5s var(--sheet)}
@@ -69,7 +67,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .tick{height:3px;flex:1;background:#3a3d41;position:relative;overflow:hidden}.m .tick::after{content:"";position:absolute;inset:0;background:#ff3b41;transform:scaleX(0);transform-origin:0 0;transition:transform .4s var(--ease)}.m .tick.on::after{transform:none}
 /* player */
 .m .pwrap{position:relative;aspect-ratio:16/10.500;margin:0 -8px}
-.m .pl{--c:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.m .pl{--c:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);position:absolute;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .m .pl.th{position:fixed;z-index:80;inset:auto;left:50%;top:50%;width:var(--tw);height:var(--thh);transform:translate(-50%,-50%) rotate(var(--rot));--c:none}
 .m .pl.th .fill{inset:0}
 .m .shade{position:fixed;inset:0;z-index:79;background:#000}
@@ -90,7 +88,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .morph i{position:absolute;inset:0;background:#fff;transition:clip-path .3s var(--ease)}
 .m .morph i:first-child{clip-path:polygon(8% 0,52% 25%,52% 75%,8% 100%)}.m .morph i:last-child{clip-path:polygon(51% 24.500%,100% 50%,100% 50%,51% 75.500%)}
 .m .ison .morph i:first-child{clip-path:polygon(6% 0,38% 0,38% 100%,6% 100%)}.m .ison .morph i:last-child{clip-path:polygon(62% 0,94% 0,94% 100%,62% 100%)}
-.m .scrub{position:absolute;left:18px;right:18px;bottom:44px;height:36px;touch-action:none;cursor:pointer}
+.m .scrub{position:absolute;left:18px;right:18px;bottom:44px;height:36px;touch-action:pan-y;cursor:pointer}
 .m .trk{position:absolute;left:0;right:0;top:15px;height:6px;background:rgba(255,255,255,.26);transition:transform .25s var(--ease)}
 .m .drag .trk{transform:scaleY(1.900)}
 .m .snk{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 calc(100% - var(--p,0) * 100%) 0 0)}
@@ -111,7 +109,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .pbtn .morph{width:14px;height:15px;margin:-7.500px 0 0 -7px}
 .m .wv{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s var(--ease)}.m .on>.wv{grid-template-rows:1fr}
 .m .wv>div{overflow:hidden;min-height:0}
-.m .bars{position:relative;height:56px;margin-bottom:16px;touch-action:none;cursor:pointer}
+.m .bars{position:relative;height:56px;margin-bottom:16px;touch-action:pan-y;cursor:pointer}
 .m .bars svg{position:absolute;inset:0;width:100%;height:100%}
 .m .mini{position:absolute;z-index:29;left:18px;right:18px;bottom:max(76px,calc(64px + env(safe-area-inset-bottom)));height:62px;padding:0 6px 10px 14px;display:flex;align-items:center;gap:10px;background:#1c1d20;transform:translateY(140%);transition:transform .5s var(--sheet),visibility .5s;visibility:hidden;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%,0 14px)}
 .m .mini.on{transform:none;visibility:visible}
@@ -225,6 +223,8 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m.d .cal button:not(:disabled):hover{background:#3a1216}.m.d .cal button[aria-pressed=true]:hover{background:#d3121d}
 @media (max-width:1240px){.m.d .ni{padding:0 15px!important;font-size:19px!important}.m.d .hbook{padding:0 26px;font-size:19px}.m.d .plate{width:296px;height:112px;--c:polygon(24px 0,100% 0,100% 72px,calc(100% - 44px) 100%,44px 100%,0 72px,0 24px)}.m.d .logo{width:252px;top:-14px;transform-origin:-28px 50px}.m.d .items,.m.d .mega{left:304px}.m.d .tight .items{transform:translateX(-73px)}.m.d .tight .mega{left:231px}.m.d .right .btn{padding:0 24px;font-size:19px}}
 @media (max-width:1150px){.m.d .ni{padding:0 8px!important;font-size:17px!important;gap:7px}.m.d .hbook{padding:0 18px;font-size:17px;right:12px}.m.d .hbook svg{display:none}.m.d .items,.m.d .mega{left:298px}.m.d .tight .items{transform:translateX(-67px)}}
+/* Full screen is turned on its side, so there the player takes every gesture itself */
+.m .pl.th,.m .pl.th .scrub{touch-action:none}
 /* Which layout shows before the client has measured the window */
 .view-desktop{display:none}
 .view-mobile{display:block}
@@ -233,7 +233,13 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .formerr{margin:12px 0 0;color:#ff8a8e;font-size:16px;line-height:1.35}
 /* next/image sets width and height attributes; keep the design's sizing in charge */
 :where(.m) img{height:auto}
-.m .top img{width:auto}
+/* Mobile: the travelling logo and the bar it lands in, both tied to scroll */
+.m .flyer{position:absolute;z-index:21;left:0;right:0;top:max(5.5vh,30px);width:min(88%,44vh);margin:0 auto;aspect-ratio:1458/902;transform-origin:0 0;pointer-events:none;will-change:transform;filter:drop-shadow(0 3px 5px rgba(0,0,0,.65))}
+.m .flyer-full,.m .flyer img{position:absolute;left:0;width:100%}
+.m .flyer-full{top:0;height:100%}
+.m .flyer-full img{top:0}
+.m .flyer .flyer-mark{top:8.537%;opacity:0}
+.m:not(.d) .top{transition:none}
 /* First-load entrance, in CSS so it starts with the first paint instead of after hydration */
 @keyframes enter-up{from{opacity:0;transform:translateY(28px)}}
 @keyframes enter-zoom{from{opacity:0;transform:scale(1.14)}}

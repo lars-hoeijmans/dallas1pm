@@ -23,6 +23,13 @@ const dockItems = [
   { id: 'downloads', label: 'Downloads', icon: <svg width="26" height="26" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M25 5h14v21h11L32 45 14 26h11z" /><path d="M6 42h6v10h40V42h6v16H6z" /></svg> },
 ];
 
+// Where the wordmark sits inside the crest artwork, in the artwork's own pixels.
+const CREST_WIDTH = 1458;
+const MARK_TOP = 77;
+const MARK_HEIGHT = 599;
+const BAR_LOGO_TOP = 3;
+const BAR_LOGO_HEIGHT = 76;
+
 export default function MobileSite({ active }: { active: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -39,6 +46,24 @@ export default function MobileSite({ active }: { active: boolean }) {
   const q = <T extends Element = HTMLElement>(s: string) => root.current!.querySelector<T & HTMLElement>(s)!;
   const sections = () => Array.from(root.current!.querySelectorAll<HTMLElement>('[data-sec]'));
 
+  // Scroll drives the logo: full crest in the hero, just the wordmark in the top bar.
+  const fly = (y: number) => {
+    const logo = q('[data-flyer]');
+    const t = clamp(y / (layout.current.height * 0.5));
+    const e = calm() ? Math.round(t) : t * t * (3 - 2 * t);
+    const k = logo.offsetWidth / CREST_WIDTH;
+    const scale = BAR_LOGO_HEIGHT / (MARK_HEIGHT * k);
+    const x = (root.current!.offsetWidth - CREST_WIDTH * k * scale) / 2 - logo.offsetLeft;
+    const dy = BAR_LOGO_TOP - logo.offsetTop - MARK_TOP * k * scale;
+    logo.style.transform = `translate3d(${(x * e).toFixed(2)}px,${(dy * e).toFixed(2)}px,0) scale(${(1 + (scale - 1) * e).toFixed(4)})`;
+    // The knight, flag and banner melt away, leaving the wordmark that was inside them all along.
+    const melt = clamp((e - 0.25) / 0.6);
+    q('[data-full]').style.opacity = (1 - melt).toFixed(3);
+    q('[data-mark]').style.opacity = melt.toFixed(3);
+    const bar = clamp((e - 0.3) / 0.7);
+    q('[data-top]').style.transform = `translateY(${((1 - bar) * -101).toFixed(1)}%)`;
+  };
+
   const paint = () => {
     const sc = scroller.current!;
     if (theatre.current) return;
@@ -48,11 +73,8 @@ export default function MobileSite({ active }: { active: boolean }) {
     if (p < 1 && !calm()) {
       q('[data-hbg]').style.transform = `translate3d(0,${(p * 90).toFixed(1)}px,0)`;
       q('[data-band]').style.transform = `translate3d(0,${(p * 130).toFixed(1)}px,0) scale(${(1 + p * 0.16).toFixed(3)})`;
-      const crest = q('[data-crest]');
-      crest.style.transform = `translate3d(0,${(p * 210).toFixed(1)}px,0) scale(${(1 - p * 0.42).toFixed(3)})`;
-      crest.style.opacity = Math.max(0, 1 - p * 1.7).toFixed(2);
     }
-    q('[data-top]').classList.toggle('on', p > 0.62);
+    fly(y);
     stage.rest(p >= 1);
     q('[data-prog]').style.transform = `scaleX(${Math.min(1, y / l.max).toFixed(4)})`;
     let k = 0;
@@ -139,10 +161,6 @@ export default function MobileSite({ active }: { active: boolean }) {
             <div className="beam" style={css({ left: '4%', background: 'linear-gradient(180deg,rgba(255,70,76,.85),transparent 92%)', '--a': '-16deg', '--b': '7deg' })} />
             <div className="beam" style={css({ right: '2%', background: 'linear-gradient(180deg,rgba(255,50,58,.8),transparent 92%)', '--a': '18deg', '--b': '-5deg', animationDuration: '9s' })} />
             <div className="beam" style={css({ left: '38%', background: 'linear-gradient(180deg,rgba(220,230,255,.45),transparent 90%)', '--a': '9deg', '--b': '-11deg', animationDuration: '11s' })} />
-            <h1 className="crestw" data-crest style={{ marginBottom: 0 }}>
-              <Image data-in="0" src="/images/crest.webp" alt={crestAlt} width={1458} height={902} sizes="90vw" loading="eager" style={{ display: 'block', width: '100%' }} />
-              <span className="sweep" aria-hidden="true" />
-            </h1>
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
             <div className="bandw" data-band><Image src="/images/band.webp" alt={bandAlt} width={1776} height={1003} sizes="140vw" loading="eager" /></div>
             <Embers count={11} start={6} step={37} spread={90} speed={[5, 6]} delay={1.7} drift={[29, 70]} />
@@ -238,8 +256,16 @@ export default function MobileSite({ active }: { active: boolean }) {
         <div className="prog" data-prog />
         <div className="tplate"><span className="edge chrome" /><span className="fill" style={{ background: '#0d0d0f' }} /></div>
         <div className="tbar"><span className="edge chrome" /><span className="fill" style={{ background: 'linear-gradient(180deg,#1b1c1f,#0c0c0e)' }} /><Plate kind={0} /></div>
-        <Image src="/images/wordmark.webp" alt="" width={1458} height={599} sizes="200px" />
       </div>
+
+      {/* The hero logo. It sits outside the scroller so it can fly into the top bar. */}
+      <h1 className="flyer" data-flyer>
+        <span className="flyer-full" data-full>
+          <Image data-in="0" src="/images/crest.webp" alt={crestAlt} width={1458} height={902} sizes="90vw" loading="eager" />
+          <span className="sweep" aria-hidden="true" />
+        </span>
+        <Image className="flyer-mark" data-mark src="/images/wordmark.webp" alt="" width={1458} height={599} sizes="90vw" loading="eager" />
+      </h1>
 
       <MiniPlayer show={show} hidden={sheet} />
 

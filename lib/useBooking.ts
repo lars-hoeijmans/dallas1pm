@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { usePreview } from './ContentContext';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const STEP_TITLES = ['Pick a date', 'The venue', 'About you', 'Rock on'];
@@ -6,6 +7,7 @@ const emptyFields = { venue: '', city: '', name: '', email: '', phone: '' };
 
 /** State of the three-step booking request. */
 export function useBooking() {
+  const preview = usePreview();
   const [step, setStep] = useState(0);
   const [month, setMonth] = useState(0);
   const [date, setDate] = useState<number | null>(null);
@@ -26,6 +28,7 @@ export function useBooking() {
       setError('Please fill in your name and a valid email address.');
       return;
     }
+    if (preview) { setStep(3); return; }
     setSending(true);
     setError('');
     try {

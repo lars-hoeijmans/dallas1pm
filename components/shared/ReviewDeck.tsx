@@ -1,10 +1,10 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
-import { reviews } from '@/lib/content';
+import type { Review } from '@/lib/content';
 import { calm } from '@/lib/util';
 
 /** A stack of quotes you can swipe or step through. */
-export function useDeck() {
+export function useDeck(reviews: Review[]) {
   const [order, setOrder] = useState(() => reviews.map((_, i) => i));
   const cards = useRef<(HTMLDivElement | null)[]>([]);
   const busy = useRef(false);
@@ -24,11 +24,11 @@ export function useDeck() {
     an.oncancel = go;
   }
 
-  return { order, cards, busy, grip, cycle, position: order[0] + 1, next: () => cycle(cards.current[order[0]], -1) };
+  return { reviews, order, cards, busy, grip, cycle, position: (order[0] ?? 0) + 1, next: () => cycle(cards.current[order[0]], -1) };
 }
 
 export function ReviewDeck({ deck, style }: { deck: ReturnType<typeof useDeck>; style?: CSSProperties }) {
-  const { order, cards, busy, grip, cycle } = deck;
+  const { reviews, order, cards, busy, grip, cycle } = deck;
   return (
     <div className="deck" data-rise style={style}>
       {reviews.map((r, i) => {
@@ -46,13 +46,13 @@ export function ReviewDeck({ deck, style }: { deck: ReturnType<typeof useDeck>; 
         };
         return (
           <div
-            key={r.from}
+            key={r.id}
             ref={(el) => { cards.current[i] = el; }}
             className="rv"
-            style={{ zIndex: 3 - z, transform: `translateY(${z * 17}px) scale(${1 - z * 0.055})`, opacity: 1 - z * 0.22, pointerEvents: top ? 'auto' : 'none' }}
+            style={{ zIndex: reviews.length - z, transform: `translateY(${Math.min(z, 2) * 17}px) scale(${1 - Math.min(z, 2) * 0.055})`, opacity: z > 2 ? 0 : 1 - z * 0.22, pointerEvents: top ? 'auto' : 'none' }}
             aria-hidden={!top}
             onPointerDown={(e) => {
-              if (!top || busy.current) return;
+              if (!top || busy.current || reviews.length < 2) return;
               grip.current = { x: e.clientX, t: performance.now(), dx: 0 };
               e.currentTarget.setPointerCapture(e.pointerId);
               e.currentTarget.classList.add('held');
@@ -69,7 +69,7 @@ export function ReviewDeck({ deck, style }: { deck: ReturnType<typeof useDeck>; 
             <div className="fill" style={{ background: 'linear-gradient(160deg,rgba(52,50,54,.82),rgba(17,16,18,.9) 55%,rgba(38,14,16,.88)),#141315 url(/images/char.webp) center/700px', padding: '30px 26px 24px' }}>
               <div style={{ height: '100%', display: 'flex', flexDirection: 'column', opacity: top ? 1 : 0, transition: 'opacity .3s' }}>
                 <svg width="58" height="45" viewBox="0 0 44 34" aria-hidden="true" style={{ filter: 'drop-shadow(0 0 12px rgba(255,50,30,.45))' }}><path fill="#e0141f" d="M0 34V16L10 0h8l-6 15h7v19zM24 34V16L34 0h8l-6 15h7v19z" /></svg>
-                <p style={{ margin: '22px 0 0', flex: 1, font: 'italic 500 33px/1.1 var(--font-read), serif' }}>{r.quote}</p>
+                <p style={{ margin: '22px 0 0', flex: 1, font: 'italic 500 33px/1.1 var(--font-read), serif' }} className={r.quote.length > 110 ? 'long' : ''}>{r.quote}</p>
                 <div><span className="cond" style={{ fontSize: 20, display: 'block' }}>{r.name}</span><span className="rd">{r.from}</span></div>
               </div>
             </div>

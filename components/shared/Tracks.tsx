@@ -1,16 +1,16 @@
-import { tracks } from '@/lib/content';
 import type { Show } from '@/lib/useShow';
+import { fmt } from '@/lib/util';
 import { Morph } from './Icons';
 
-// Fixed wave shapes, worked out once
-const waves = [1, 2, 3, 4].map((seed) => {
+/** The shape of a track: measured from the audio when it was uploaded, or a stand-in. */
+function wave(peaks: number[], seed: number) {
   let d = '';
   for (let i = 0; i < 50; i++) {
-    const y = Math.min(5 + 21 * Math.abs(Math.sin(i * 0.55 + seed) * Math.cos(i * 0.19 * (seed + 1))) + 3 * ((i * 7 + seed * 5) % 3), 27);
+    const y = peaks.length === 50 ? 2 + peaks[i] * 0.25 : Math.min(5 + 21 * Math.abs(Math.sin(i * 0.55 + seed) * Math.cos(i * 0.19 * (seed + 1))) + 3 * ((i * 7 + seed * 5) % 3), 27);
     d += `M${i * 4 + 2} ${(28 - y).toFixed(1)}V${(28 + y).toFixed(1)}`;
   }
   return d;
-});
+}
 
 export function TrackList({ show, titleSize }: { show: Show; titleSize: number }) {
   const seek = (e: React.PointerEvent) => {
@@ -18,19 +18,20 @@ export function TrackList({ show, titleSize }: { show: Show; titleSize: number }
     const r = e.currentTarget.getBoundingClientRect();
     show.seekTrack((e.clientX - r.left) / r.width);
   };
-  return tracks.map((t, i) => {
+  return show.tracks.map((t, i) => {
     const on = show.track === i;
+    const shape = wave(t.peaks, (i % 4) + 1);
     return (
-      <div key={t.title} className={`trow ${on ? 'on' : ''} ${on && show.a ? 'ison' : ''}`} data-track={i} data-rise>
+      <div key={t.id} className={`trow ${on ? 'on' : ''} ${on && show.a ? 'ison' : ''}`} data-track={i} data-rise>
         <button type="button" className="press" onClick={() => show.toggleTrack(i)} aria-label={`${on && show.a ? 'Pause' : 'Play'} track ${i + 1}`}>
           <span className="pbtn"><span className="edge" style={{ background: on ? '#ff4a50' : '#7d8288' }} /><span className="fill" style={{ background: on ? '#b80f19' : '#121315' }} /><Morph /></span>
           <span className="cond" style={{ flex: 1, fontSize: titleSize }}>{t.title}</span>
-          <span style={{ color: '#a5aab0', fontSize: 16 }}>{t.length}</span>
+          <span style={{ color: '#a5aab0', fontSize: 16 }}>{t.seconds ? fmt(t.seconds) : '[0:00]'}</span>
         </button>
         <div className="wv"><div>
           <div className="bars" onPointerDown={seek} onPointerMove={seek}>
-            <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"><path d={waves[i]} stroke="#54585e" strokeWidth="2.2" /></svg>
-            <svg className="snk" viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"><path d={waves[i]} stroke="#ff3b41" strokeWidth="2.2" /></svg>
+            <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"><path d={shape} stroke="#54585e" strokeWidth="2.2" /></svg>
+            <svg className="snk" viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"><path d={shape} stroke="#ff3b41" strokeWidth="2.2" /></svg>
           </div>
         </div></div>
       </div>
@@ -44,7 +45,7 @@ export function MiniPlayer({ show, hidden }: { show: Show; hidden?: boolean }) {
   return (
     <div className={`mini ${on ? 'on' : ''} ${on && show.a ? 'run' : ''}`}>
       <span className="eq" aria-hidden="true"><i /><i /><i /><i /></span>
-      <span className="cond" style={{ flex: 1, fontSize: 19, lineHeight: 1 }}>{show.track === null ? '' : tracks[show.track].title}</span>
+      <span className="cond" style={{ flex: 1, fontSize: 19, lineHeight: 1 }}>{show.track === null ? '' : show.tracks[show.track]?.title}</span>
       <button type="button" onClick={() => show.track !== null && show.toggleTrack(show.track)} aria-label="Play or pause track" className={show.a ? 'ison' : ''} style={{ position: 'relative', width: 48, height: 48 }}>
         <Morph style={{ width: 17, height: 19, margin: '-9.5px 0 0 -8px' }} />
       </button>

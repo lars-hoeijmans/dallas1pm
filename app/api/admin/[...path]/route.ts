@@ -1,0 +1,184 @@
+// Everything the admin panel can do. Each action says who may do it; that is checked before it runs.
+import { readContent, sectionKeys, type Content, type SectionKey } from '@/lib/content';
+import * as auth from '@/lib/server/auth';
+import { Refused, type User } from '@/lib/server/auth';
+import { db } from '@/lib/server/db';
+import { saveToFolder, signUpload } from '@/lib/server/files';
+import * as store from '@/lib/server/store';
+import { after } from 'next/server';
+
+type Input = Record<string, unknown>;
+type Call = { request: Request; user: User; input: Input; arg: string };
+type Action = { who: 'anyone' | 'editor' | 'owner'; raw?: boolean; run: (c: Call) => Promise<unknown> };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const need = (id: string) => { if (!UUID.test(id)) throw new Refused(404, 'Not found.'); return id; };
+const email = (v: unknown) => { const e = typeof v === 'string' ? v.trim().toLowerCase() : ''; if (e.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Refused(400, 'That email address does not look right.'); return e; };
+const name = (v: unknown) => { const n = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, 60) : ''; if (!n) throw new Refused(400, 'Please fill in a name.'); return n; };
+const role = (v: unknown): auth.Role => (v === 'owner' ? 'owner' : 'editor');
+const sent = (v: unknown) => (typeof v === 'string' ? v.slice(0, 500) : '');
+
+/** A one-time link, valid for a week. Only its hash is kept. */
+async function makeLink(kind: 'invite' | 'reset', p: { email: string; name: string; role: auth.Role; userId?: string }) {
+  const sql = await db();
+  const token = auth.newToken();
+  await sql`delete from links where email = ${p.email} or expires_at < now()`;
+  await sql`insert into links (token, kind, user_id, email, name, role, expires_at) values (${auth.hashToken(token)}, ${kind}, ${p.userId ?? null}, ${p.email}, ${p.name}, ${p.role}, now() + interval '7 days')`;
+  return { path: `/admin/join/${token}` };
+}
+
+/** Runs a change to the people list, and undoes it if nobody would be left in charge. */
+async function keepingAnOwner(change: (tx: Awaited<ReturnType<typeof db>>) => Promise<unknown>) {
+  const sql = await db();
+  await sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(19790417)`;
+    await change(tx as unknown as typeof sql);
+    if (!(await tx`select 1 from users where role = 'owner' limit 1`).length) throw new Refused(400, 'There has to be at least one owner.');
+  });
+}
+
+const actions: Record<string, Action> = {
+  'POST login': { who: 'anyone', async run({ input }) {
+    const address = sent(input.email).trim().toLowerCase();
+    const ip = await auth.callerIp();
+    await auth.throttle(`login:${ip}`, 30, 15);
+    await auth.throttle(`login:${ip}:${address}`, 8, 15);
+    await auth.throttle(`login::${address}`, 60, 15);
+    const sql = await db();
+    const [row] = await sql`select id, password from users where email = ${address}`;
+    const ok = row ? await auth.checkPassword(sent(input.password), row.password) : (await auth.checkNothing(sent(input.password)), false);
+    if (!ok) throw new Refused(401, 'That email address and password do not match.');
+    await auth.forgive(`login:${ip}:${address}`);
+    await auth.startSession(row.id);
+  } },
+  'POST logout': { who: 'anyone', run: () => auth.endSession() },
+
+  // The very first account. Needs the code from the site's settings, and stops working once someone exists.
+  'POST setup': { who: 'anyone', async run({ input }) {
+    const code = process.env.ADMIN_SETUP_CODE ?? '';
+    if (code.length < 8) throw new Refused(503, 'Set ADMIN_SETUP_CODE first (at least 8 characters).');
+    await auth.throttle(`setup:${await auth.callerIp()}`, 10, 15);
+    if (!auth.sameSecret(sent(input.code).trim(), code)) throw new Refused(401, 'That is not the setup code.');
+    const who = { email: email(input.email), name: name(input.name) };
+    auth.goodPassword(input.password, who.email);
+    const hash = await auth.hashPassword(input.password);
+    const sql = await db();
+    const id = await sql.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(19790417)`;
+      if ((await tx`select 1 from users limit 1`).length) throw new Refused(403, 'Setup is already done. Please sign in.');
+      const [row] = await tx`insert into users (email, name, role, password) values (${who.email}, ${who.name}, 'owner', ${hash}) returning id`;
+      return row.id as string;
+    });
+    await auth.startSession(id);
+  } },
+
+  // Accepting an invitation, or choosing a new password from a reset link.
+  'POST join': { who: 'anyone', async run({ input }) {
+    await auth.throttle(`join:${await auth.callerIp()}`, 20, 15);
+    const token = auth.hashToken(sent(input.token));
+    const sql = await db();
+    const [seen] = await sql`select email from links where token = ${token} and expires_at > now()`;
+    if (!seen) throw new Refused(410, 'This link has expired or was already used. Ask for a new one.');
+    auth.goodPassword(input.password, seen.email);
+    const hash = await auth.hashPassword(input.password);
+    const id = await sql.begin(async (tx) => {
+      const [link] = await tx`delete from links where token = ${token} and expires_at > now() returning *`;
+      if (!link) throw new Refused(410, 'This link was already used. Ask for a new one.');
+      if (link.kind === 'reset') {
+        await tx`update users set password = ${hash} where id = ${link.user_id}`;
+        await tx`delete from sessions where user_id = ${link.user_id}`;
+        return link.user_id as string;
+      }
+      const [row] = await tx`insert into users (email, name, role, password) values (${link.email}, ${link.name}, ${link.role}, ${hash}) on conflict (email) do nothing returning id`;
+      if (!row) throw new Refused(409, 'There is already an account with this email address.');
+      return row.id as string;
+    });
+    await auth.startSession(id);
+  } },
+
+  'PUT content': { who: 'editor', async run({ input, user }) {
+    const given = (input.changes ?? {}) as Partial<Record<SectionKey, unknown>>;
+    const keys = sectionKeys.filter((k) => Object.hasOwn(given, k));
+    if (!keys.length) throw new Refused(400, 'There is nothing to publish.');
+    const clean = readContent(given);
+    const changes = Object.fromEntries(keys.map((k) => [k, clean[k]])) as Partial<Content>;
+    const made = await store.publish(changes, Number(input.base) || 0, user.name, input.force === true);
+    after(() => store.tidy().catch((e) => console.error('Tidying up failed', e)));
+    return made;
+  } },
+  'GET content': { who: 'editor', run: () => store.latest() },
+  'POST restore': { who: 'editor', async run({ input, user }) {
+    const id = Number(input.id);
+    return store.publish(Number.isSafeInteger(id) && id > 0 ? await store.version(id) : readContent({}), 0, user.name, true);
+  } },
+
+  'POST upload': { who: 'editor', run: ({ input, request }) => signUpload(input as never, request) },
+  'PUT folder': { who: 'editor', raw: true, async run({ request }) { return saveToFolder(new URL(request.url).searchParams.get('path') ?? '', request.headers.get('content-type') ?? '', await request.arrayBuffer()); } },
+
+  'PATCH bookings': { who: 'editor', async run({ arg, input }) { const sql = await db(); await sql`update bookings set unread = ${input.unread === true} where id = ${need(arg)}`; } },
+  'DELETE bookings': { who: 'editor', async run({ arg }) { const sql = await db(); await sql`delete from bookings where id = ${need(arg)}`; } },
+
+  'POST people': { who: 'owner', async run({ input }) {
+    const p = { email: email(input.email), name: name(input.name), role: role(input.role) };
+    const sql = await db();
+    if ((await sql`select 1 from users where email = ${p.email}`).length) throw new Refused(409, 'That person already has an account.');
+    return makeLink('invite', p);
+  } },
+  'POST reset': { who: 'owner', async run({ arg }) {
+    const sql = await db();
+    const [u] = await sql`select id, email, name, role from users where id = ${need(arg)}`;
+    if (!u) throw new Refused(404, 'That person no longer has an account.');
+    return makeLink('reset', { email: u.email, name: u.name, role: u.role, userId: u.id });
+  } },
+  'PATCH people': { who: 'owner', run: ({ arg, input }) => keepingAnOwner((tx) => tx`update users set role = ${role(input.role)} where id = ${need(arg)}`) },
+  'DELETE people': { who: 'owner', run: ({ arg }) => keepingAnOwner((tx) => tx`delete from users where id = ${need(arg)}`) },
+  'DELETE invites': { who: 'owner', async run({ input }) { const sql = await db(); await sql`delete from links where email = ${email(input.email)}`; } },
+
+  'PATCH account': { who: 'editor', async run({ input, user }) { const sql = await db(); await sql`update users set name = ${name(input.name)} where id = ${user.id}`; } },
+  'POST password': { who: 'editor', async run({ input, user }) {
+    await auth.throttle(`password:${user.id}`, 8, 15);
+    const sql = await db();
+    const [row] = await sql`select password from users where id = ${user.id}`;
+    if (!row || !(await auth.checkPassword(sent(input.current), row.password))) throw new Refused(400, 'Your current password is not right.');
+    auth.goodPassword(input.password, user.email);
+    await sql`update users set password = ${await auth.hashPassword(input.password)} where id = ${user.id}`;
+    await sql`delete from links where user_id = ${user.id}`;
+    await auth.endOtherSessions(user.id, true);
+  } },
+  'POST signout-others': { who: 'editor', run: ({ user }) => auth.endOtherSessions(user.id, true) },
+};
+
+/** Changes are only taken from the panel's own pages, never from another website. */
+function sameSite(request: Request) {
+  const site = request.headers.get('sec-fetch-site');
+  if (site && site !== 'same-origin') return false;
+  const origin = request.headers.get('origin');
+  if (!origin) return site === 'same-origin' || request.method === 'GET';
+  try { return new URL(origin).host === request.headers.get('host'); } catch { return false; }
+}
+
+async function handle(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
+  try {
+    const [what, arg = '', ...more] = (await params).path;
+    const action = Object.hasOwn(actions, `${request.method} ${what}`) && !more.length ? actions[`${request.method} ${what}`] : null;
+    if (!action) throw new Refused(404, 'Not found.');
+    if (!sameSite(request)) throw new Refused(403, 'This request did not come from the admin panel.');
+    const user = action.who === 'anyone' ? null : await auth.currentUser();
+    if (action.who !== 'anyone' && !user) throw new Refused(401, 'You have been signed out. Sign in again to go on.');
+    if (action.who === 'owner' && user!.role !== 'owner') throw new Refused(403, 'Only an owner can do that.');
+    let input: Input = {};
+    if (!action.raw && request.method !== 'GET') {
+      const body = await request.text();
+      if (body.length > 1_000_000) throw new Refused(413, 'That is too much at once.');
+      if (body) { try { input = JSON.parse(body); } catch { throw new Refused(400, 'Unreadable request.'); } }
+      if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Refused(400, 'Unreadable request.');
+    }
+    return Response.json((await action.run({ request, user: user!, input, arg })) ?? { ok: true });
+  } catch (e) {
+    if (e instanceof Refused) return Response.json({ error: e.message }, { status: e.status });
+    console.error('Admin request failed', e);
+    return Response.json({ error: 'Something went wrong on our side. Please try again.' }, { status: 500 });
+  }
+}
+
+export { handle as DELETE, handle as GET, handle as PATCH, handle as POST, handle as PUT };

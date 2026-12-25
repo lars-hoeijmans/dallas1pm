@@ -7,18 +7,44 @@ Website of Dallas 1pm, a Dutch Saxon tribute. Next.js (App Router), React and Ty
 
 ## Where things are
 
-- `lib/content.ts`: all copy. Text in `[square brackets]` still needs filling in.
+- `lib/content.ts`: what can be edited, and the content the site starts with. Text in `[square brackets]` still needs filling in.
+- `app/admin`, `components/admin`: the admin panel. `app/api/admin`: everything it can do. `lib/server`: sign-in, storage, database.
 - `components/desktop`, `components/mobile`: the two layouts (switch at 1000px).
 - `components/shared`: player, tracks, reviews, booking, downloads.
 - `lib/metal.js`, `lib/smoke.js`: the WebGL metal and smoke.
 - `public/`: images and press downloads.
 
+## Admin panel
+
+The band changes texts, photos, music, video and downloads at `/admin`. Nothing goes live until
+someone presses Publish. The last 40 versions are kept under History.
+
+Without a database the site shows the content in `lib/content.ts` and the panel shows what is missing.
+
+### Setting it up on Vercel
+
+1. In the project, open Storage and connect a **Neon Postgres** database.
+2. In Storage, create a **Blob** store with **public** access and connect it.
+3. In Settings, Environment Variables, add `ADMIN_SETUP_CODE` with a code you make up.
+4. In Settings, Domains, add an address for the panel: `<name>-admin.vercel.app` or `admin.<your domain>`.
+   Both open the panel by themselves; for any other name, set `ADMIN_HOST`.
+5. Redeploy, open the panel and make the first account with the code. After that the setup page is closed.
+6. Under People, make a link for everyone who should get in.
+
+### Sign-in
+
+- Passwords are stored as scrypt hashes, sessions and links as SHA-256 hashes. Sessions last 30 days.
+- After 8 wrong passwords, that address has to wait 15 minutes.
+- Owners manage people and make new-password links. Editors do everything else.
+- Nobody can get in any more? Run `delete from users` in the Neon console and open `/admin/setup` again. The content stays.
+
+### While developing
+
+Set `DATABASE_URL` to a local Postgres, `MEDIA_DIR` to a folder for uploads and `ADMIN_SETUP_CODE`.
+`next start` over plain http also needs `ADMIN_INSECURE_COOKIE=1`. Never set that on a real server.
+
 ## Booking form
 
-Requests are emailed through [Resend](https://resend.com). Set `RESEND_API_KEY`, `BOOKING_TO`
-and `BOOKING_FROM` (see `.env.example`). Until then the form says the request was not sent.
-
-## Not real yet
-
-The video and audio players are previews without media files, and the music and technical
-downloads are listed without files.
+Requests appear in the admin panel under Bookings. To get them by email too, set the
+[Resend](https://resend.com) keys `RESEND_API_KEY`, `BOOKING_TO` and `BOOKING_FROM`.
+With neither, the form says the request was not sent.

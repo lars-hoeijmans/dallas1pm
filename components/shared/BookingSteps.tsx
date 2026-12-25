@@ -1,4 +1,4 @@
-import { eventKinds } from '@/lib/content';
+import { useContent } from '@/lib/ContentContext';
 import { MONTHS, type Booking } from '@/lib/useBooking';
 import { MetalButton } from './Metal';
 
@@ -51,6 +51,7 @@ function Calendar({ booking }: { booking: Booking }) {
 
 export default function BookingSteps({ booking, doneLabel, onDone }: { booking: Booking; doneLabel: string; onDone: () => void }) {
   const { step, date, kind, sending, error } = booking;
+  const { kinds } = useContent().contact;
   const place = (i: number): React.CSSProperties => ({ transform: `translateX(${(i - step) * 100}%)`, visibility: i === step ? 'visible' : 'hidden', opacity: i === step ? 1 : 0 });
   const picked = date ? new Date(date) : null;
   const pair = { display: 'grid', gridTemplateColumns: '104px 1fr', gap: 10 } as const;
@@ -65,9 +66,9 @@ export default function BookingSteps({ booking, doneLabel, onDone }: { booking: 
       </div>
       <div className="step" style={place(1)}>
         <div style={{ display: 'grid', gap: 14, paddingTop: 8 }}><Field booking={booking} id="venue" /><Field booking={booking} id="city" /></div>
-        <div role="group" aria-label="Kind of event" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '26px 0' }}>
-          {eventKinds.map((k) => <button key={k} type="button" className="chip press" aria-pressed={kind === k} onClick={() => booking.setKind(k)}>{k}</button>)}
-        </div>
+        {kinds.length > 0 && <div role="group" aria-label="Kind of event" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '26px 0' }}>
+          {kinds.map((k) => <button key={k} type="button" className="chip press" aria-pressed={kind === k} onClick={() => booking.setKind(k)}>{k}</button>)}
+        </div>}
         <span style={{ flex: 1 }} />
         <div style={pair}><Back booking={booking} /><MetalButton variant="red" onClick={booking.next}>Continue</MetalButton></div>
       </div>

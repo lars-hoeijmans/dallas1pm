@@ -10,6 +10,9 @@ export type HeaderHandle = {
 
 type Props = {
   ref: Ref<HeaderHandle>;
+  bio: string[];
+  groups: string[];
+  has: { video: boolean; tracks: boolean; reviews: boolean };
   onSection: (id: string) => void;
   onBio: (i: number) => void;
   onDownloads: (i: number) => void;
@@ -18,7 +21,7 @@ type Props = {
   onWatch: () => void;
 };
 
-const items = [
+const allItems = [
   { id: 'bio', label: 'Band bio', panel: 0 },
   { id: 'av', label: 'Audio / Video', panel: 1 },
   { id: 'reviews', label: 'Reviews', panel: null },
@@ -28,7 +31,8 @@ const PANELS = [{ w: 520, h: 214 }, { w: 440, h: 158 }, { w: 540, h: 214 }];
 const cut = 'polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)';
 
 /** Desktop top bar with the logo plate, navigation lamp and drop-down panels. */
-export default function Header({ ref, onSection, onBio, onDownloads, onVideo, onAudio, onWatch }: Props) {
+export default function Header({ ref, bio, groups, has, onSection, onBio, onDownloads, onVideo, onAudio, onWatch }: Props) {
+  const items = allItems.filter((i) => i.id === 'av' ? has.video || has.tracks : i.id === 'reviews' ? has.reviews : i.id === 'downloads' ? groups.length : true);
   const [open, setOpen] = useState<number | null>(null);
   const [was, setWas] = useState(0);
   const [x, setX] = useState(0);
@@ -76,7 +80,10 @@ export default function Header({ ref, onSection, onBio, onDownloads, onVideo, on
   };
   const run = (f: () => void) => () => { close(); f(); };
 
-  const size = PANELS[open ?? was];
+  // Three entries fit; a fourth makes the panel taller.
+  const extra = (n: number) => Math.max(0, n - 3) * 56;
+  const base = PANELS[open ?? was];
+  const size = { w: base.w, h: base.h + extra([bio.length, 0, groups.length][open ?? was]) };
   const panel = (i: number) => `mp ${open === i ? 'on' : ''}`;
 
   return (
@@ -99,18 +106,18 @@ export default function Header({ ref, onSection, onBio, onDownloads, onVideo, on
       <div className={`mega ${open !== null ? 'on' : ''}`} style={{ width: size.w, height: size.h, transform: `translateX(${x}px)${open === null ? ' translateY(-10px)' : ''}` }}>
         <span className="edge" style={{ background: '#5a5e64' }} /><span className="fill" style={{ background: '#131417' }} />
         <div className={panel(0)}>
-          <div className="ml">{['The band', 'Our mission', 'Live energy'].map((t, i) => <button key={t} type="button" onClick={run(() => onBio(i))}>{t}</button>)}</div>
+          <div className="ml">{bio.map((t, i) => <button key={i} type="button" onClick={run(() => onBio(i))}>{t}</button>)}</div>
           <Image src="/images/press-live.jpg" alt="" width={1254} height={1254} sizes="520px" style={{ width: 260, height: '100%', objectFit: 'cover', objectPosition: '62% 60%', clipPath: cut }} />
         </div>
         <div className={panel(1)}>
-          <div className="ml"><button type="button" onClick={run(onVideo)}>Video</button><button type="button" onClick={run(onAudio)}>Audio</button></div>
-          <button type="button" onClick={run(onWatch)} aria-label="Play live video" className="press" style={{ position: 'relative', width: 208, height: '100%', overflow: 'hidden', clipPath: cut }}>
+          <div className="ml">{has.video && <button type="button" onClick={run(onVideo)}>Video</button>}{has.tracks && <button type="button" onClick={run(onAudio)}>Audio</button>}</div>
+          {has.video && <button type="button" onClick={run(onWatch)} aria-label="Play live video" className="press" style={{ position: 'relative', width: 208, height: '100%', overflow: 'hidden', clipPath: cut }}>
             <Image src="/images/press-live.jpg" alt="" width={1254} height={1254} sizes="420px" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 60%', display: 'block', filter: 'brightness(.6)' }} />
             <svg width="34" height="38" viewBox="0 0 34 38" style={{ position: 'absolute', left: 90, top: 'calc(50% - 19px)' }} aria-hidden="true"><path fill="#fff" d="M1 1 33 19 1 37z" /></svg>
-          </button>
+          </button>}
         </div>
         <div className={panel(2)}>
-          <div className="ml">{['Logos & photos', 'Music', 'Technical'].map((t, i) => <button key={t} type="button" onClick={run(() => onDownloads(i))}>{t}</button>)}</div>
+          <div className="ml">{groups.map((t, i) => <button key={i} type="button" onClick={run(() => onDownloads(i))}>{t}</button>)}</div>
           <div style={{ width: 250, display: 'grid', placeItems: 'center', background: '#f1f2f3', clipPath: cut }}><Image src="/images/crest.webp" alt="" width={1458} height={902} sizes="210px" style={{ width: 206 }} /></div>
         </div>
       </div>

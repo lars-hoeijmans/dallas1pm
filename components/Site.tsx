@@ -13,7 +13,7 @@ export default function Site() {
   const [view, setView] = useState<'both' | 'desktop' | 'mobile'>('both');
 
   useEffect(() => {
-    const fit = () => setView(outer.current!.offsetWidth >= 1000 ? 'desktop' : 'mobile');
+    const fit = () => outer.current && setView(outer.current.offsetWidth >= 1000 ? 'desktop' : 'mobile');
     const ro = new ResizeObserver(fit);
     ro.observe(outer.current!);
     return () => ro.disconnect();

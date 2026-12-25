@@ -1,14 +1,16 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { bandAlt, bio, contact, crestAlt, disclaimer, downloads, downloadTabs, members, musicFiles, techFiles } from '@/lib/content';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { crestAlt, visible } from '@/lib/content';
+import { useContent } from '@/lib/ContentContext';
 import { STEP_TITLES, useBooking } from '@/lib/useBooking';
 import { useShow } from '@/lib/useShow';
 import { useStage } from '@/lib/useStage';
 import { calm, clamp, css } from '@/lib/util';
 import BookingSteps, { Ticks } from '../shared/BookingSteps';
-import { DownloadButton, PaperToggle, PendingFiles, paperStyle } from '../shared/Downloads';
+import { FileGroup } from '../shared/Downloads';
+import { ContactLines } from '../shared/ContactLines';
 import { ArrowIcon, Embers, PlayIcon } from '../shared/Icons';
 import Ground, { Rule } from '../shared/Ground';
 import { MetalButton, Plate } from '../shared/Metal';
@@ -32,14 +34,17 @@ const BAR_LOGO_TOP = 3;
 const BAR_LOGO_HEIGHT = 76;
 
 export default function MobileSite({ active }: { active: boolean }) {
+  const content = useContent();
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [bioTab, setBio] = useState(0);
   const [dlTab, setDl] = useState(0);
-  const [paper, setPaper] = useState(false);
   const [sheet, setSheet] = useState(false);
   const booking = useBooking();
-  const deck = useDeck();
+  const { hero, bio, members, contact, general, downloads } = content;
+  const { av, video, tracks, reviews, groups } = visible(content);
+  const deck = useDeck(reviews);
+  const dock = dockItems.filter((d) => d.id === 'av' ? av : d.id === 'reviews' ? reviews.length : d.id === 'downloads' ? groups.length : true);
   const layout = useRef({ height: 1, max: 1, sections: [] as number[], current: -1 });
   const playing = useRef(false);
   const theatre = useRef(false);
@@ -66,7 +71,8 @@ export default function MobileSite({ active }: { active: boolean }) {
   };
 
   const paint = () => {
-    const sc = scroller.current!;
+    const sc = scroller.current;
+    if (!sc) return;
     if (theatre.current) return;
     const l = layout.current;
     const y = sc.scrollTop;
@@ -88,7 +94,7 @@ export default function MobileSite({ active }: { active: boolean }) {
     if (k === l.current) return;
     l.current = k;
     const i = k - 1;
-    const on = i >= 0 && i < 4;
+    const on = i >= 0 && i < root.current!.querySelectorAll('[data-go]').length;
     const lamp = q('[data-lamp]');
     lamp.style.opacity = on ? '1' : '0';
     if (on) lamp.style.transform = `translateX(${i * 100}%)`;
@@ -99,7 +105,8 @@ export default function MobileSite({ active }: { active: boolean }) {
   };
 
   const measure = () => {
-    const sc = scroller.current!;
+    const sc = scroller.current;
+    if (!sc) return;
     layout.current = { height: sc.clientHeight, max: Math.max(1, sc.scrollHeight - sc.clientHeight), sections: sections().map((s) => s.offsetTop), current: -1 };
   };
 
@@ -112,8 +119,9 @@ export default function MobileSite({ active }: { active: boolean }) {
   // The line-up rail: photos drift against the swipe and the ticks follow.
   const paintRail = () => {
     const rail = q('[data-rail]');
+    if (!rail) return;
     const cards = Array.from(rail.children) as HTMLElement[];
-    const f = rail.scrollLeft / Math.max(1, cards[1].offsetLeft - cards[0].offsetLeft);
+    const f = rail.scrollLeft / Math.max(1, (cards[1]?.offsetLeft ?? 0) - cards[0].offsetLeft);
     const at = rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 4 ? cards.length - 1 : Math.round(f);
     cards.forEach((c, i) => { c.querySelector('img')!.style.transform = `translate3d(${(clamp(i - f, -1, 1) * -7).toFixed(2)}%,0,0)`; });
     q('[data-ticks]').childNodes.forEach((t, i) => (t as HTMLElement).classList.toggle('on', i <= at));
@@ -169,14 +177,14 @@ export default function MobileSite({ active }: { active: boolean }) {
             <div className="beam" style={css({ right: '2%', background: 'linear-gradient(180deg,rgba(255,50,58,.8),transparent 92%)', '--a': '18deg', '--b': '-5deg', animationDuration: '9s' })} />
             <div className="beam" style={css({ left: '38%', background: 'linear-gradient(180deg,rgba(220,230,255,.45),transparent 90%)', '--a': '9deg', '--b': '-11deg', animationDuration: '11s' })} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
-            <div className="bandw" data-band><Image src="/images/band-stage.webp" alt={bandAlt} width={1254} height={850} sizes="104vw" loading="eager" /></div>
+            <div className="bandw" data-band style={css({ '--ar': (hero.photo.w / hero.photo.h).toFixed(3) })}><Image src={hero.photo.url} alt={hero.alt} width={hero.photo.w} height={hero.photo.h} sizes="104vw" loading="eager" /></div>
             <Embers count={11} start={6} step={37} spread={90} speed={[5, 6]} delay={1.7} drift={[29, 70]} />
             <div style={{ position: 'absolute', zIndex: 2, inset: 'auto 0 0', height: '42%', background: 'linear-gradient(transparent,rgba(7,7,8,.8) 52%,#070708)' }} />
             <canvas className="smk front" data-smk="front" aria-hidden="true" />
             <div className="hfoot">
-              <div data-in="1" style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 10 }}>
-                <MetalButton variant="red" onClick={openSheet}>Booking &amp; contact</MetalButton>
-                <MetalButton variant="dark" edge="#7d8288" style={{ width: 118 }} labelStyle={{ gap: 9 }} onClick={() => { jump('av'); show.play(true); }}><PlayIcon w={12} h={14} />Watch</MetalButton>
+              <div data-in="1" style={{ display: 'grid', gridTemplateColumns: video ? '1fr auto' : '1fr', gap: 10 }}>
+                <MetalButton variant="red" onClick={openSheet}>{hero.book}</MetalButton>
+                {video && <MetalButton variant="dark" edge="#7d8288" style={{ width: 118 }} labelStyle={{ gap: 9 }} onClick={() => { jump('av'); show.play(true); }}><PlayIcon w={12} h={14} />{hero.watch}</MetalButton>}
               </div>
             </div>
             <canvas className="burn" data-burn="fire" aria-hidden="true" />
@@ -186,75 +194,47 @@ export default function MobileSite({ active }: { active: boolean }) {
             <div style={{ position: 'relative' }}><h2>Band bio</h2><span className="hot" data-hot aria-hidden="true">Band bio</span></div><Rule />
             <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '34px 0 24px' }} />
             <Panes value={bioTab} className="lead" style={{ minHeight: 150 }}>{bio.map((b) => ({ node: b.text }))}</Panes>
-            <div className="rail" data-rail tabIndex={0} aria-label="Line-up" style={{ marginTop: 32 }} onScroll={() => requestAnimationFrame(() => { if (root.current) paintRail(); })}>
+            {members.length > 0 && <><div className="rail" data-rail tabIndex={0} aria-label="Line-up" style={{ marginTop: 32 }} onScroll={() => requestAnimationFrame(() => { if (root.current) paintRail(); })}>
               {members.map((m) => (
-                <div className="mem" key={m.img}>
-                  <Image src={m.img} alt={m.alt} width={460} height={575} sizes="(max-width: 480px) 90vw, 430px" />
+                <div className="mem" key={m.id}>
+                  <Image src={m.photo.url} alt={m.alt || m.name} width={460} height={575} sizes="(max-width: 480px) 90vw, 430px" />
                   <div><span className="nm">{m.name}</span><span className="rd">{m.role}</span></div>
                 </div>
               ))}
             </div>
-            <div data-ticks aria-hidden="true" style={{ display: 'flex', gap: 6, marginTop: 18 }}>{members.map((m) => <span key={m.img} className="tick" />)}</div>
+            <div data-ticks aria-hidden="true" style={{ display: 'flex', gap: 6, marginTop: 18 }}>{members.map((m) => <span key={m.id} className="tick" />)}</div></>}
           </section>
 
-          <section data-sec="av">
+          {av && <section data-sec="av">
             <h2 data-rise>Audio<br />/ Video</h2><Rule />
-            <div className="pwrap" data-rise style={{ marginTop: 34 }}><Player show={show} /></div>
-            <div style={{ marginTop: 36 }}><TrackList show={show} titleSize={23} /></div>
-          </section>
+            {video && <div className="pwrap" data-rise style={{ marginTop: 34 }}><Player show={show} /></div>}
+            {tracks.length > 0 && <div style={{ marginTop: 36 }}><TrackList show={show} titleSize={23} /></div>}
+          </section>}
 
-          <section data-sec="reviews">
+          {reviews.length > 0 && <section data-sec="reviews">
             <h2 data-rise>Reviews</h2><Rule />
             <ReviewDeck deck={deck} style={{ marginTop: 38 }} />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span className="cond" style={{ fontSize: 20, color: '#c9cdd1' }}>{deck.position} of 3</span>
-              <MetalButton variant="dark" edge="#7d8288" style={{ width: 150, height: 50 }} onClick={deck.next}>Next <ArrowIcon /></MetalButton>
+              <span className="cond" style={{ fontSize: 20, color: '#c9cdd1' }}>{deck.position} of {reviews.length}</span>
+              {reviews.length > 1 && <MetalButton variant="dark" edge="#7d8288" style={{ width: 150, height: 50 }} onClick={deck.next}>Next <ArrowIcon /></MetalButton>}
             </div>
-          </section>
+          </section>}
 
-          <section data-sec="downloads">
+          {groups.length > 0 && <section data-sec="downloads">
             <h2 data-rise style={{ fontSize: 70 }}>Downloads</h2><Rule />
-            <p data-rise className="lead" style={{ margin: '24px 0 0' }}>Everything you need to announce and stage the show.</p>
-            <Segmented labels={downloadTabs} value={dlTab} onChange={setDl} style={{ margin: '28px 0 20px' }} />
-            <Panes value={dlTab}>{[
-              { node: (
-                <div style={{ display: 'grid', gap: 14 }}>
-                  <div className="file">
-                    <div style={{ height: 236, position: 'relative', overflow: 'hidden', background: '#0c0c0e' }}>
-                      <div style={paperStyle(paper)} />
-                      <Image src="/images/crest.webp" alt="Full logo" width={1458} height={902} sizes="90vw" style={{ position: 'absolute', inset: '22px 24px', width: 'calc(100% - 48px)', height: 'calc(100% - 44px)', objectFit: 'contain' }} />
-                      <PaperToggle on={paper} toggle={() => setPaper(!paper)} />
-                    </div>
-                    <div style={{ padding: '16px 18px' }}><span className="cond" style={{ fontSize: 24, display: 'block', fontWeight: 700 }}>Full logo</span><span style={{ color: '#a5aab0', fontSize: 16 }}>PNG, transparent, 1458 × 902</span></div>
-                    <DownloadButton {...downloads.logo} withIcon />
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 14 }}>
-                    <div className="file">
-                      <div style={{ height: 128, padding: '18px 14px', background: '#202226' }}><Image src="/images/wordmark.webp" alt="Wordmark" width={1458} height={599} sizes="45vw" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} /></div>
-                      <div style={{ padding: '14px 14px 16px' }}><span className="cond" style={{ fontSize: 22, display: 'block', fontWeight: 700 }}>Wordmark</span><span style={{ color: '#a5aab0', fontSize: 16 }}>PNG</span></div>
-                      <DownloadButton {...downloads.wordmark} />
-                    </div>
-                    <div className="file">
-                      <Image src="/images/press-live.jpg" alt="Press photo of the band" width={1254} height={1254} sizes="45vw" style={{ width: '100%', height: 128, objectFit: 'cover', objectPosition: '50% 48%', display: 'block' }} />
-                      <div style={{ padding: '14px 14px 16px' }}><span className="cond" style={{ fontSize: 22, display: 'block', fontWeight: 700 }}>Press photo</span><span style={{ color: '#a5aab0', fontSize: 16 }}>JPG</span></div>
-                      <DownloadButton {...downloads.photo} />
-                    </div>
-                  </div>
-                </div>
-              ) },
-              { node: <PendingFiles files={musicFiles} /> },
-              { node: <PendingFiles files={techFiles} /> },
-            ]}</Panes>
-          </section>
+            <p data-rise className="lead" style={{ margin: '24px 0 0' }}>{downloads.intro}</p>
+            <Segmented labels={groups.map((g) => g.name)} value={dlTab} onChange={setDl} style={{ margin: '28px 0 20px' }} />
+            <Panes value={dlTab}>{groups.map((g) => ({ node: <FileGroup group={g} /> }))}</Panes>
+          </section>}
 
           <section data-sec="booking" style={{ marginTop: 104, padding: '130px 20px 170px', isolation: 'isolate', overflow: 'hidden' }}>
             <div className="hbg" style={{ zIndex: -1, inset: 0, backgroundPosition: '88% 100%' }} />
             <div style={{ position: 'absolute', zIndex: -1, inset: 0, background: 'linear-gradient(180deg,rgba(7,7,8,.6),rgba(7,7,8,.1) 45%,rgba(7,7,8,.35) 78%,rgba(7,7,8,.85))' }} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
-            <h2 data-rise>Bring<br />the band<br />to your<br />stage</h2>
-            <MetalButton variant="red" data-rise="" onClick={openSheet} style={{ width: '100%', height: 64, margin: '38px 0 34px', fontSize: 23 }}>Booking &amp; contact</MetalButton>
-            <div data-rise className="cond" style={{ fontSize: 26, lineHeight: 1.45 }}>{contact.map((c) => <div key={c}>{c}</div>)}</div>
-            <p style={{ margin: '60px 0 0', fontSize: 16, color: '#c9cdd1' }}>{disclaimer}</p>
+            <h2 data-rise>{contact.heading.split('\n').map((l, i) => <Fragment key={i}>{i > 0 && <br />}{l}</Fragment>)}</h2>
+            <MetalButton variant="red" data-rise="" onClick={openSheet} style={{ width: '100%', height: 64, margin: '38px 0 34px', fontSize: 23 }}>{hero.book}</MetalButton>
+            <div data-rise className="cond" style={{ fontSize: 26, lineHeight: 1.45 }}><ContactLines contact={contact} /></div>
+            <p style={{ margin: '60px 0 0', fontSize: 16, color: '#c9cdd1' }}>{general.disclaimer}</p>
           </section>
         </main>
       </div>
@@ -277,13 +257,13 @@ export default function MobileSite({ active }: { active: boolean }) {
 
       <MiniPlayer show={show} hidden={sheet} />
 
-      <nav className={`dock ${sheet || show.theater ? 'off' : ''}`} aria-label="Main">
+      <nav className={`dock ${sheet || show.theater ? 'off' : ''}`} style={css({ '--n': dock.length })} aria-label="Main">
         <span className="edge" style={{ background: 'linear-gradient(180deg,#a9aeb3,#45494e 40%,#2b2d31)' }} />
         <span className="fill" style={{ background: 'linear-gradient(180deg,#1d1e21,#0d0d0f)' }} />
         <Plate kind={0} />
         <div className="lamp" data-lamp />
         <div className="in">
-          {dockItems.map((d) => <button key={d.id} type="button" className="di" data-go={d.id} onClick={() => jump(d.id)}>{d.icon}{d.label}</button>)}
+          {dock.map((d) => <button key={d.id} type="button" className="di" data-go={d.id} onClick={() => jump(d.id)}>{d.icon}{d.label}</button>)}
           <MetalButton variant="red" style={{ height: 50, fontSize: 20 }} onClick={openSheet}>Book</MetalButton>
         </div>
       </nav>

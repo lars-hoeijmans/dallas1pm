@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@vercel/blob": "^3.0.1",
+    "aws4fetch": "^1.0.20",
     "next": "^16.5.3",
     "postgres": "^4.3.0",
     "react": "^19.3.1",

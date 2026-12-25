@@ -94,8 +94,7 @@ export function embedOf(link: string): string | null {
 }
 
 /** Files may only come from this site or its own file storage. */
-export const ownFile = (url: string) => /^\/(images|downloads|media)\/[\w./%-]+$/.test(url) && !url.includes('..')
-  || /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/[^\s"'<>\\]+$/i.test(url);
+export const ownFile = (url: string) => /^\/(images|downloads|media)\/[\w./%-]+$/.test(url) && !url.includes('..');
 
 /** Once one track has audio, the ones without it stay off the site. */
 export const playable = (c: Content) => (c.tracks.some((t) => t.url) ? c.tracks.filter((t) => t.url) : c.tracks);

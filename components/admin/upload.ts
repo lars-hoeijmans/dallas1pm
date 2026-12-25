@@ -1,12 +1,12 @@
-import { uploadPresigned } from '@vercel/blob/client';
 import type { Img } from '@/lib/content';
+import { api } from './api';
 
-export type Storage = 'blob' | 'folder' | 'none';
+export type Storage = 'bucket' | 'folder' | 'none';
 export type Kind = 'image' | 'audio' | 'video' | 'file';
 type Progress = (percent: number) => void;
 
 const MB = 1024 * 1024;
-const LIMIT: Record<Kind, number> = { image: 25, audio: 100, video: 500, file: 500 };
+const LIMIT: Record<Kind, number> = { image: 25, audio: 100, video: 100, file: 100 };
 const TYPES: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', tif: 'image/tiff', tiff: 'image/tiff', pdf: 'application/pdf', zip: 'application/zip',
   eps: 'application/postscript', ai: 'application/postscript', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel',
@@ -31,22 +31,21 @@ export async function put(storage: Storage, kind: Kind, file: Blob, name: string
   const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join('');
   const safe = name.normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/-{2,}/g, '-').replace(/^[-.]+/, '').slice(-100) || 'file';
   const path = `${kind}/${id}/${safe}`;
-  if (storage === 'blob') {
-    const done = await uploadPresigned(path, file, { access: 'public', contentType, handleUploadUrl: '/api/admin/upload', multipart: file.size > 20 * MB, abortSignal: signal, onUploadProgress: (p) => onProgress(p.percentage) })
-      .catch((e: Error) => { throw signal?.aborted ? new DOMException('', 'AbortError') : new Error('The upload did not go through. Check your connection and try again.', { cause: e }); });
-    return done.url;
-  }
-  return new Promise((ok, fail) => {
+  const lost = 'The upload did not go through. Check your connection and try again.';
+  const to = storage === 'bucket' ? (await api<{ url: string }>('POST', 'upload', { path, type: contentType, size: file.size })).url : `/api/admin/folder?path=${encodeURIComponent(path)}`;
+  signal?.throwIfAborted();
+  await new Promise<void>((ok, fail) => {
     const x = new XMLHttpRequest();
-    x.open('PUT', `/api/admin/folder?path=${encodeURIComponent(path)}`);
+    x.open('PUT', to);
     x.setRequestHeader('Content-Type', contentType);
     x.upload.onprogress = (e) => onProgress((e.loaded / e.total) * 100);
-    x.onload = () => { try { const r = JSON.parse(x.responseText); if (x.status === 200) ok(r.url); else fail(new Error(r.error)); } catch { fail(new Error('The upload did not go through.')); } };
-    x.onerror = () => fail(new Error('The upload did not go through. Check your connection and try again.'));
+    x.onload = () => (x.status === 200 ? ok() : fail(new Error(lost)));
+    x.onerror = () => fail(new Error(lost));
     x.onabort = () => fail(new DOMException('', 'AbortError'));
     signal?.addEventListener('abort', () => x.abort());
     x.send(file);
   });
+  return `/media/${path}`;
 }
 
 export async function openImage(file: Blob): Promise<ImageBitmap> {

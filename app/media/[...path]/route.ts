@@ -1,13 +1,14 @@
-// Serves uploads from MEDIA_DIR while developing. On Vercel, files come from Blob storage and this answers 404.
+// Uploaded files: from Neon's file storage, or from MEDIA_DIR while developing.
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { mediaDir, storage } from '@/lib/server/files';
+import { mediaDir, serve, storage } from '@/lib/server/files';
 
 const types: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', pdf: 'application/pdf' };
 
 export async function GET(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
+  if (storage === 'bucket') return serve((await params).path.join('/'));
   if (storage !== 'folder') return new Response('Not found', { status: 404 });
   const root = path.resolve(mediaDir);
   const file = path.resolve(root, ...(await params).path);

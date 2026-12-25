@@ -112,7 +112,7 @@ const actions: Record<string, Action> = {
     return store.publish(Number.isSafeInteger(id) && id > 0 ? await store.version(id) : readContent({}), 0, user.name, true);
   } },
 
-  'POST upload': { who: 'editor', run: ({ input, request }) => signUpload(input as never, request) },
+  'POST upload': { who: 'editor', run: ({ input }) => signUpload(input) },
   'PUT folder': { who: 'editor', raw: true, async run({ request }) { return saveToFolder(new URL(request.url).searchParams.get('path') ?? '', request.headers.get('content-type') ?? '', await request.arrayBuffer()); } },
 
   'PATCH bookings': { who: 'editor', async run({ arg, input }) { const sql = await db(); await sql`update bookings set unread = ${input.unread === true} where id = ${need(arg)}`; } },

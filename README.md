@@ -24,12 +24,19 @@ Without a database the site shows the content in `lib/content.ts` and the panel 
 ### Setting it up on Vercel
 
 1. In the project, open Storage and connect a **Neon Postgres** database.
-2. In Storage, create a **Blob** store with **public** access and connect it.
+2. Check that this also added `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`: the keys to
+   Neon Object Storage, where uploads go. The site makes its own bucket (`dallas1pm-media`) at the first upload.
 3. In Settings, Environment Variables, add `ADMIN_SETUP_CODE` with a code you make up.
 4. In Settings, Domains, add an address for the panel: `<name>-admin.vercel.app` or `admin.<your domain>`.
    Both open the panel by themselves; for any other name, set `ADMIN_HOST`.
 5. Redeploy, open the panel and make the first account with the code. After that the setup page is closed.
 6. Under People, make a link for everyone who should get in.
+
+### Free limits
+
+Neon's free plan gives this project 5 GB of files and 5 GB of traffic a month. Past the traffic limit the database
+stops too until the next month, so the panel takes files up to 100 MB and long videos belong on YouTube.
+Photos are kept by Vercel's CDN and hardly count.
 
 ### Sign-in
 

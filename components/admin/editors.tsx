@@ -110,7 +110,7 @@ function VideoPage() {
           <div className="field">
             {video.kind === 'file' && <video className="clip" src={video.url} controls playsInline preload="metadata" />}
             <Picker kind="video" big={video.kind !== 'file'} onFile={upload} busy={up.busy} percent={up.percent} onCancel={up.cancel}>{video.kind === 'file' ? 'Replace the video' : 'Choose a video or drop it here'}</Picker>
-            <small>MP4 works everywhere, up to 500 MB. Film straight from an iPhone (.mov) does not play on every device, so export it as MP4 or use YouTube. Long videos use up storage quickly.</small>
+            <small>MP4 works everywhere, up to 100 MB. Film straight from an iPhone (.mov) does not play on every device, so export it as MP4 or use YouTube. Long videos use up storage quickly.</small>
           </div>
         )}
       </Card>

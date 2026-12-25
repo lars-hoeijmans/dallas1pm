@@ -13,7 +13,7 @@ export default async function Setup() {
   if (!hasDatabase || !code) {
     const steps = [
       { done: hasDatabase, text: 'Connect a Postgres database (Neon) to the project' },
-      { done: storage !== 'none', text: 'Connect a public Blob store for photos, music and files' },
+      { done: storage !== 'none', text: 'Turn on Object Storage for that Neon database, for photos, music and files' },
       { done: code, text: 'Set ADMIN_SETUP_CODE to a code of at least 8 characters' },
     ];
     return (

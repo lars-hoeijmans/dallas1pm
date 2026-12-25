@@ -8,6 +8,7 @@ import { STEP_TITLES, useBooking } from '@/lib/useBooking';
 import { useShow } from '@/lib/useShow';
 import { useStage } from '@/lib/useStage';
 import { calm, clamp, css } from '@/lib/util';
+import { Paragraphs } from '../shared/Paragraphs';
 import BookingSteps, { Ticks } from '../shared/BookingSteps';
 import { FileGroup } from '../shared/Downloads';
 import { ContactLines } from '../shared/ContactLines';
@@ -190,7 +191,7 @@ export default function MobileSite({ active }: { active: boolean }) {
           <section data-sec="bio">
             <div style={{ position: 'relative' }}><h2>Band bio</h2><span className="hot" data-hot aria-hidden="true">Band bio</span></div><Rule />
             <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '34px 0 24px' }} />
-            <Panes value={bioTab} className="lead" style={{ minHeight: 150 }}>{bio.map((b) => ({ node: b.text }))}</Panes>
+            <Panes value={bioTab} className="lead" style={{ minHeight: 150 }}>{bio.map((b) => ({ node: <Paragraphs text={b.text} /> }))}</Panes>
             {members.length > 0 && <><div className="rail" data-rail tabIndex={0} aria-label="Line-up" style={{ marginTop: 32 }} onScroll={() => requestAnimationFrame(() => { if (root.current) paintRail(); })}>
               {members.map((m) => (
                 <div className="mem" key={m.id}>

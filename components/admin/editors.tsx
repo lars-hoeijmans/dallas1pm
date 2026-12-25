@@ -46,7 +46,7 @@ function Bio() {
         {(b, change) => (
           <>
             <Text label="Tab name" value={b.tab} max={24} example="The band" onChange={(tab) => change({ tab })} />
-            <Text label="Text" value={b.text} max={1500} rows={6} onChange={(text) => change({ text })} />
+            <Text label="Text" value={b.text} max={1500} rows={6} hint="An empty line starts a new paragraph." onChange={(text) => change({ text })} />
           </>
         )}
       </List>

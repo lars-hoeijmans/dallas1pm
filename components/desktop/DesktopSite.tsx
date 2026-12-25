@@ -8,6 +8,7 @@ import { STEP_TITLES, useBooking } from '@/lib/useBooking';
 import { useShow } from '@/lib/useShow';
 import { useStage } from '@/lib/useStage';
 import { calm, clamp, css } from '@/lib/util';
+import { Paragraphs } from '../shared/Paragraphs';
 import BookingSteps, { Ticks } from '../shared/BookingSteps';
 import { FileGroup } from '../shared/Downloads';
 import { ContactLines } from '../shared/ContactLines';
@@ -164,7 +165,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
               <div><h2 data-words><Word>Band</Word> <Word>bio</Word></h2><Rule /></div>
               <div>
                 <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '14px 0 30px' }} />
-                <Panes value={bioTab} className="lead" style={{ minHeight: 200 }}>{bio.map((b) => ({ node: b.text }))}</Panes>
+                <Panes value={bioTab} className="lead" style={{ minHeight: 200 }}>{bio.map((b) => ({ node: <Paragraphs text={b.text} /> }))}</Panes>
               </div>
             </div>
             {members.length > 0 && <div className="acc" data-rise role="group" aria-label="Line-up">

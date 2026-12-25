@@ -32,9 +32,9 @@ const item = (id: string, title: string, about: string): Item => ({ id, title, a
 export const defaults: Content = {
   hero: { photo: img('/images/band-stage.webp', 1254, 850), alt: 'Dallas 1pm live on stage: singer, two guitarists, bassist and drummer', book: 'Request a gig', watch: 'Watch' },
   bio: [
-    { id: 'band', tab: 'The band', text: '[Who you are, where you are from and how long you have played together. Three or four sentences a booker can copy into an announcement.]' },
-    { id: 'mission', tab: 'Our mission', text: '[Why Saxon, which era of the catalogue you play and what sets this tribute apart.]' },
-    { id: 'live', tab: 'Live energy', text: '[What an audience gets: set length, show elements and the kind of stage it suits.]' },
+    { id: 'band', tab: 'The band', text: 'Since 2019, Dallas 1pm has been bringing the unmistakable sound, energy and raw power of Saxon to stages across the Netherlands, Belgium and Germany.\n\nDriven by a genuine passion for the New Wave of British Heavy Metal, the band goes from the thunderous riffs of Heavy Metal Thunder and Power and the Glory to timeless classics such as Wheels of Steel, Denim and Leather, Princess of the Night and, of course, Dallas 1 PM.' },
+    { id: 'mission', tab: 'The show', text: 'An energetic live show packed with iconic riffs, powerful choruses and uncompromising heavy metal. It captures the sound, the look and the attitude of an era forged from steel, leather and blistering guitars.\n\nThe band even brings its own, slightly more compact version of the iconic Saxon Eagle.\n\nNo frills. No compromises. Just pure Saxon, turned up to eleven!' },
+    { id: 'live', tab: 'Highlights', text: 'Dallas 1pm has made a name for itself on the European tribute scene.\n\nA major highlight was Das Oktober Metal Fest in Eindhoven, on a bill with Death Angel, Anvil, Satan, Skyclad and Finntroll.\n\nWhen Saxon themselves were unable to perform at that festival, Dallas 1pm had the honour of stepping in for them.' },
   ],
   members: [
     { id: 'walter', name: 'Walter', role: 'Vocals', photo: img('/images/member-vocals.jpg', 920, 1150), alt: 'Walter, the singer with long hair and a patched denim vest, singing into a microphone' },
@@ -65,7 +65,7 @@ export const defaults: Content = {
   contact: { heading: 'Bring\nthe band\nto your\nstage', name: '[Contact name]', phone: '[Phone number]', email: '[Email address]', kinds: ['Club', 'Festival', 'Theatre', 'Private event'] },
   general: {
     title: 'Dallas 1pm, Dutch Saxon Tribute',
-    description: 'Dallas 1pm is a Dutch tribute to Saxon. Watch, listen, download the press kit and book the band.',
+    description: 'The Dutch Saxon tribute, on stage since 2019 in the Netherlands, Belgium and Germany. Watch, listen, download the press kit and request a gig.',
     share: img('/images/share.jpg', 1200, 630),
     disclaimer: 'Dallas 1pm is a tribute act and is not affiliated with Saxon.',
   },
@@ -132,7 +132,8 @@ const unique = <T extends { id: string }>(items: T[]) => {
 
 const readers: { [K in SectionKey]: (v: unknown) => Content[K] } = {
   hero(v) { const o = obj(v), d = defaults.hero; return { photo: image(o.photo) ?? d.photo, alt: line(o.alt, 200, d.alt), book: line(o.book, 24).replace(/^Booking & contact$/, '') || d.book, watch: line(o.watch, 14) || d.watch }; },
-  bio: (v) => unique(list(v, 4, (o, i) => ({ id: ident(o.id, i), tab: line(o.tab, 24), text: text(o.text, 1500) }))),
+  // A text that was saved while it was still a [placeholder] gets the real one.
+  bio: (v) => unique(list(v, 4, (o, i) => { const b = { id: ident(o.id, i), tab: line(o.tab, 24), text: text(o.text, 1500) }; return (isTodo(b.text) && defaults.bio.find((d) => d.id === b.id)) || b; })),
   members: (v) => unique(list(v, 8, (o, i) => ({ id: ident(o.id, i), name: line(o.name, 24), role: line(o.role, 40), photo: image(o.photo) ?? img('/images/char.webp', 700, 700), alt: line(o.alt, 200) }))),
   video(v) {
     const o = obj(v);
@@ -157,7 +158,7 @@ const readers: { [K in SectionKey]: (v: unknown) => Content[K] } = {
     const kinds = Array.isArray(o.kinds) ? [...new Set(o.kinds.map((k) => line(k, 28).trim()).filter(Boolean))].slice(0, 8) : d.kinds;
     return { heading: text(o.heading, 60).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 4).join('\n') || d.heading, name: line(o.name, 60), phone: line(o.phone, 30), email: line(o.email, 100), kinds };
   },
-  general(v) { const o = obj(v), d = defaults.general; return { title: line(o.title, 80) || d.title, description: line(o.description, 200) || d.description, share: image(o.share) ?? d.share, disclaimer: line(o.disclaimer, 160) }; },
+  general(v) { const o = obj(v), d = defaults.general; return { title: line(o.title, 80) || d.title, description: line(o.description, 200).replace(/^Dallas 1pm is a Dutch tribute to Saxon\. Watch.*$/, '') || d.description, share: image(o.share) ?? d.share, disclaimer: line(o.disclaimer, 160) }; },
   show(v) { const o = obj(v); return { video: o.video !== false, tracks: o.tracks !== false, reviews: o.reviews !== false, downloads: o.downloads !== false }; },
 };
 export const sectionKeys = Object.keys(readers) as SectionKey[];

@@ -65,7 +65,7 @@ secret address, for people without Google.
 Only confirmed gigs reach a calendar, and only their dates reach the site, where those days cannot be picked.
 
 Mail and the shared calendar run through a free Gmail account, because free mail services only send to others from a
-domain you own. An owner connects it in the panel under Email & calendars: they paste a script
+domain you own. An admin connects it in the panel under Email & calendars: they paste a script
 (`lib/server/google-script.ts`) into Google Apps Script and give the panel the link of that web app. The script answers
 only to the key inside it. Nothing has to be set in Vercel. Without it, requests are still kept in the panel.
 

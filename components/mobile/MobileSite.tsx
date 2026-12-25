@@ -169,7 +169,7 @@ export default function MobileSite({ active }: { active: boolean }) {
             <div className="beam" style={css({ right: '2%', background: 'linear-gradient(180deg,rgba(255,50,58,.8),transparent 92%)', '--a': '18deg', '--b': '-5deg', animationDuration: '9s' })} />
             <div className="beam" style={css({ left: '38%', background: 'linear-gradient(180deg,rgba(220,230,255,.45),transparent 90%)', '--a': '9deg', '--b': '-11deg', animationDuration: '11s' })} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
-            <div className="bandw" data-band><Image src="/images/band.webp" alt={bandAlt} width={1776} height={1003} sizes="140vw" loading="eager" /></div>
+            <div className="bandw" data-band><Image src="/images/band-live.webp" alt={bandAlt} width={1672} height={736} sizes="102vw" loading="eager" /></div>
             <Embers count={11} start={6} step={37} spread={90} speed={[5, 6]} delay={1.7} drift={[29, 70]} />
             <div style={{ position: 'absolute', zIndex: 2, inset: 'auto 0 0', height: '42%', background: 'linear-gradient(transparent,rgba(7,7,8,.8) 52%,#070708)' }} />
             <canvas className="smk front" data-smk="front" aria-hidden="true" />

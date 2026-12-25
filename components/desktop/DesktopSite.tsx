@@ -136,17 +136,17 @@ export default function DesktopSite({ active }: { active: boolean }) {
             <div className="beam" style={css({ right: '24%', background: 'linear-gradient(180deg,rgba(255,50,58,.75),transparent 92%)', '--a': '14deg', '--b': '-9deg', animationDuration: '11s' })} />
             <div className="beam" style={css({ right: 0, background: 'linear-gradient(180deg,rgba(220,230,255,.32),transparent 90%)', '--a': '22deg', '--b': '2deg', animationDuration: '8s' })} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
-            <div className="bandw" data-band><div className="bpx" data-bpx><Image src="/images/band.webp" alt={bandAlt} width={1776} height={1003} sizes="83vw" loading="eager" /></div></div>
+            <div className="bandw" data-band><div className="bpx" data-bpx><Image src="/images/band-live.webp" alt={bandAlt} width={1672} height={736} sizes="103vw" loading="eager" /></div></div>
             <div className="follow" data-follow />
             <Embers count={22} start={3} step={41} spread={95} speed={[6, 7]} delay={1.3} drift={[47, 160]} />
             <div className="right" data-crest>
-              <div style={{ width: '100%', perspective: 900 }}>
+              <div className="hang">
                 <h1 className="crestw" data-tilt>
                   <Image data-in="0" src="/images/crest.webp" alt={crestAlt} width={1458} height={902} sizes="36vw" loading="eager" style={{ display: 'block', width: '100%' }} />
                   <span className="sweep" aria-hidden="true" />
                 </h1>
               </div>
-              <div data-in="1" style={{ display: 'flex', gap: 12, marginTop: 30 }}>
+              <div data-in="1" className="cta">
                 <MetalButton variant="red" onClick={() => jump('booking')}>Booking &amp; contact</MetalButton>
                 <MetalButton variant="dark" edge="#8a8f95" onClick={watch}><PlayIcon />Watch</MetalButton>
               </div>

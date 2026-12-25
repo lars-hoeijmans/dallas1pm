@@ -216,7 +216,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 190px', alignItems: 'center' }}><div style={{ padding: '14px 24px' }}><span className="cond" style={{ fontSize: 26, display: 'block', fontWeight: 700 }}>Wordmark</span></div><DownloadButton {...downloads.wordmark} /></div>
                     </div>
                     <div className="file">
-                      <div className="pic" style={{ height: 210 }}><Image src="/images/press.jpg" alt="Press photo of the band" width={1776} height={1003} sizes="34vw" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 45%', display: 'block' }} /></div>
+                      <div className="pic" style={{ height: 210 }}><Image src="/images/press-live.jpg" alt="Press photo of the band" width={1254} height={1254} sizes="34vw" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 47%', display: 'block' }} /></div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 190px', alignItems: 'center' }}><div style={{ padding: '14px 24px' }}><span className="cond" style={{ fontSize: 26, display: 'block', fontWeight: 700 }}>Press photo</span></div><DownloadButton {...downloads.photo} /></div>
                     </div>
                   </div>

@@ -235,7 +235,7 @@ export default function MobileSite({ active }: { active: boolean }) {
                       <DownloadButton {...downloads.wordmark} />
                     </div>
                     <div className="file">
-                      <Image src="/images/press.jpg" alt="Press photo of the band" width={1776} height={1003} sizes="45vw" style={{ width: '100%', height: 128, objectFit: 'cover', objectPosition: '55% 40%', display: 'block' }} />
+                      <Image src="/images/press-live.jpg" alt="Press photo of the band" width={1254} height={1254} sizes="45vw" style={{ width: '100%', height: 128, objectFit: 'cover', objectPosition: '50% 48%', display: 'block' }} />
                       <div style={{ padding: '14px 14px 16px' }}><span className="cond" style={{ fontSize: 22, display: 'block', fontWeight: 700 }}>Press photo</span><span style={{ color: '#a5aab0', fontSize: 16 }}>JPG</span></div>
                       <DownloadButton {...downloads.photo} />
                     </div>

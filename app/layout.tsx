@@ -15,7 +15,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(host ? `https://${host}` : 'http://localhost:3000'),
   title,
   description,
-  openGraph: { title, description, type: 'website', images: ['/images/press.jpg'] },
+  openGraph: { title, description, type: 'website', images: [{ url: '/images/share.jpg', width: 1200, height: 630, alt: 'Dallas 1pm live on stage, next to the band logo' }] },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = { themeColor: '#070708', width: 'device-width', initialScale: 1, viewportFit: 'cover' };

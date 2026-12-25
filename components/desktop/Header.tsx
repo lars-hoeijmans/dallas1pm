@@ -100,12 +100,12 @@ export default function Header({ ref, onSection, onBio, onDownloads, onVideo, on
         <span className="edge" style={{ background: '#5a5e64' }} /><span className="fill" style={{ background: '#131417' }} />
         <div className={panel(0)}>
           <div className="ml">{['The band', 'Our mission', 'Live energy'].map((t, i) => <button key={t} type="button" onClick={run(() => onBio(i))}>{t}</button>)}</div>
-          <Image src="/images/press.jpg" alt="" width={1776} height={1003} sizes="520px" style={{ width: 260, height: '100%', objectFit: 'cover', objectPosition: '45% 50%', clipPath: cut }} />
+          <Image src="/images/press-live.jpg" alt="" width={1254} height={1254} sizes="520px" style={{ width: 260, height: '100%', objectFit: 'cover', objectPosition: '62% 60%', clipPath: cut }} />
         </div>
         <div className={panel(1)}>
           <div className="ml"><button type="button" onClick={run(onVideo)}>Video</button><button type="button" onClick={run(onAudio)}>Audio</button></div>
           <button type="button" onClick={run(onWatch)} aria-label="Play live video" className="press" style={{ position: 'relative', width: 208, height: '100%', overflow: 'hidden', clipPath: cut }}>
-            <Image src="/images/press.jpg" alt="" width={1776} height={1003} sizes="420px" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: 'brightness(.6)' }} />
+            <Image src="/images/press-live.jpg" alt="" width={1254} height={1254} sizes="420px" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 60%', display: 'block', filter: 'brightness(.6)' }} />
             <svg width="34" height="38" viewBox="0 0 34 38" style={{ position: 'absolute', left: 90, top: 'calc(50% - 19px)' }} aria-hidden="true"><path fill="#fff" d="M1 1 33 19 1 37z" /></svg>
           </button>
         </div>

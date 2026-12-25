@@ -54,7 +54,7 @@ export default function Player({ show, wide }: { show: Show; wide?: boolean }) {
         <div className="fill" style={{ background: '#000' }}>
           <div className="scene" onPointerUp={show.tap}>
             <div className="bg" />
-            <Image src="/images/band.webp" alt="" width={1776} height={1003} sizes={wide ? '80vw' : '100vw'} />
+            <Image src="/images/band-stage.webp" alt="" width={1254} height={850} sizes={wide ? '86vw' : '104vw'} />
             <div className="flash" />
           </div>
           <div className="skip" data-skipl style={{ left: 0, clipPath: 'ellipse(100% 90% at 0 50%)' }}>10 s back</div>

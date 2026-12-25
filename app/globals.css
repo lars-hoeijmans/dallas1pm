@@ -73,7 +73,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .shade{position:fixed;inset:0;z-index:79;background:#000}
 .m .scene{position:absolute;inset:0;overflow:hidden;background:#0a0a0b}
 .m .scene .bg{position:absolute;inset:-8%;background:url(/images/stage.jpg) center/cover}
-.m .scene img{position:absolute;left:50%;bottom:-3%;width:88%;margin-left:-44%}
+.m .scene img{position:absolute;left:-3%;top:9%;width:106%}
 .m .play .scene img{animation:cam 9s ease-in-out infinite alternate}
 .m .play .scene .bg{animation:cam2 9s ease-in-out infinite alternate}
 @keyframes cam{to{transform:scale(1.14) translate(2%,1%)}}
@@ -204,7 +204,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 /* player at full size */
 .m.d .pwrap{aspect-ratio:16/8.600;margin:0;transform-origin:50% 60%}
 .m.d .pl{--c:polygon(30px 0,calc(100% - 30px) 0,100% 30px,100% calc(100% - 30px),calc(100% - 30px) 100%,30px 100%,0 calc(100% - 30px),0 30px)}
-.m.d .scene img{width:80%;margin-left:-40%}
+
 .m.d .big{width:124px;height:112px;margin:-56px 0 0 -62px}.m.d .big .fill{transition:filter .25s}.m.d .big:hover .fill{filter:brightness(1.25)}.m.d .big .morph{width:36px;height:40px;margin:-20px 0 0 -18px}
 .m.d .scrub{left:36px;right:36px;bottom:66px}.m.d .scrub:hover .trk{transform:scaleY(1.900)}.m.d .scrub:hover .spear svg{transform:scale(1.350)}
 .m.d .pc{left:36px;right:28px;bottom:16px;height:48px;font-size:20px}.m.d .pc button{min-width:52px;height:48px}

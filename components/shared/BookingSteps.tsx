@@ -30,13 +30,13 @@ function Calendar({ booking }: { booking: Booking }) {
   const count = first ? new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate() : 0;
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 48 }}>
-        <button type="button" onClick={booking.prevMonth} aria-label="Previous month" className="press" style={{ width: 48, height: 48 }}><Chevron d="M9 1.5 1.8 9 9 16.5" /></button>
-        <span className="cond" style={{ fontSize: 24 }}>{first ? `${MONTHS[first.getMonth()]} ${first.getFullYear()}` : ''}</span>
-        <button type="button" onClick={booking.nextMonth} aria-label="Next month" className="press" style={{ width: 48, height: 48 }}><Chevron d="M2 1.5 9.2 9 2 16.5" /></button>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 44 }}>
+        <button type="button" onClick={booking.prevMonth} aria-label="Previous month" className="press" style={{ width: 44, height: 44 }}><Chevron d="M9 1.5 1.8 9 9 16.5" /></button>
+        <span className="cond" style={{ fontSize: 20 }}>{first ? `${MONTHS[first.getMonth()]} ${first.getFullYear()}` : ''}</span>
+        <button type="button" onClick={booking.nextMonth} aria-label="Next month" className="press" style={{ width: 44, height: 44 }}><Chevron d="M2 1.5 9.2 9 2 16.5" /></button>
       </div>
-      <div className="cal" style={{ color: '#a5aab0', fontSize: 16 }}>{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => <span key={d}>{d}</span>)}</div>
-      <div className="cal" style={{ minHeight: 264, alignContent: 'start' }}>
+      <div className="cal" style={{ color: '#a5aab0', fontSize: 14 }}>{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => <span key={d}>{d}</span>)}</div>
+      <div className="cal" style={{ alignContent: 'start' }}>
         {first && Array.from({ length: (first.getDay() + 6) % 7 }, (_, i) => <span key={`blank${i}`} />)}
         {first && Array.from({ length: count }, (_, i) => {
           const d = new Date(first.getFullYear(), first.getMonth(), i + 1);
@@ -66,7 +66,7 @@ export default function BookingSteps({ booking, doneLabel, onDone }: { booking: 
       </div>
       <div className="step" style={place(1)}>
         <div style={{ display: 'grid', gap: 14, paddingTop: 8 }}><Field booking={booking} id="venue" /><Field booking={booking} id="city" /></div>
-        {kinds.length > 0 && <div role="group" aria-label="Kind of event" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '26px 0' }}>
+        {kinds.length > 0 && <div role="group" aria-label="Kind of event" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '20px 0' }}>
           {kinds.map((k) => <button key={k} type="button" className="chip press" aria-pressed={kind === k} onClick={() => booking.setKind(k)}>{k}</button>)}
         </div>}
         <span style={{ flex: 1 }} />
@@ -80,9 +80,9 @@ export default function BookingSteps({ booking, doneLabel, onDone }: { booking: 
       </div>
       <div className="step" style={place(3)}>
         {step === 3 && (
-          <div role="status" style={{ margin: 'auto', textAlign: 'center', paddingBottom: 60 }}>
-            <svg width="150" height="150" viewBox="0 0 64 64" fill="none" stroke="#ff3b41" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path className="draw" pathLength="1" d="M15 40V10.5a4.5 4.5 0 0 1 9 0V30v-5a4 4 0 0 1 8.5 0 4 4 0 0 1 8.5 0v5l3-18a4.5 4.5 0 0 1 9 1.5L50 42c-.5 5-2.5 8-5 11v7H22v-6.5C17 49 15 45 15 40zM24 30v7a4.2 4.2 0 0 0 8.5 0v-6M32.5 37a4.2 4.2 0 0 0 8.5 0v-7" /></svg>
-            <span className="cond" style={{ display: 'block', fontSize: 32, fontWeight: 700, marginTop: 18 }}>Request received</span>
+          <div role="status" style={{ margin: 'auto', textAlign: 'center', paddingBottom: 20 }}>
+            <svg width="110" height="110" viewBox="0 0 64 64" fill="none" stroke="#ff3b41" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path className="draw" pathLength="1" d="M15 40V10.5a4.5 4.5 0 0 1 9 0V30v-5a4 4 0 0 1 8.5 0 4 4 0 0 1 8.5 0v5l3-18a4.5 4.5 0 0 1 9 1.5L50 42c-.5 5-2.5 8-5 11v7H22v-6.5C17 49 15 45 15 40zM24 30v7a4.2 4.2 0 0 0 8.5 0v-6M32.5 37a4.2 4.2 0 0 0 8.5 0v-7" /></svg>
+            <span className="cond" style={{ display: 'block', fontSize: 26, fontWeight: 700, marginTop: 18 }}>Request received</span>
             <span style={{ color: '#c9cdd1' }}>We will reply by email.</span>
           </div>
         )}

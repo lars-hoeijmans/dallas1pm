@@ -161,10 +161,10 @@ export default function DesktopSite({ active }: { active: boolean }) {
           </div></div>
 
           <section data-sec="bio"><div className="wrap">
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)', gap: 72, alignItems: 'start' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)', gap: 72, alignItems: 'center' }}>
               <div><h2 data-words><Word>Band</Word> <Word>bio</Word></h2><Rule /></div>
               <div>
-                <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '14px 0 30px' }} />
+                <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '0 0 26px' }} />
                 <Panes value={bioTab} className="lead" style={{ minHeight: 200 }}>{bio.map((b) => ({ node: <Paragraphs text={b.text} /> }))}</Panes>
               </div>
             </div>
@@ -179,16 +179,16 @@ export default function DesktopSite({ active }: { active: boolean }) {
           </div></section>
 
           {av && <section data-sec="av"><div className="wrap">
-            <h2 data-words style={{ whiteSpace: 'nowrap' }}><Word>Audio</Word> <Word>/</Word> <Word>Video</Word></h2><Rule /><div style={{ height: 52 }} />
+            <h2 data-words style={{ whiteSpace: 'nowrap' }}><Word>Audio</Word> <Word>/</Word> <Word>Video</Word></h2><Rule /><div style={{ height: 40 }} />
             {video && <div className="pwrap"><Player show={show} wide /></div>}
-            {tracks.length > 0 && <div className="trk2" data-audio><TrackList show={show} titleSize={28} /></div>}
+            {tracks.length > 0 && <div className="trk2" data-audio><TrackList show={show} titleSize={23} /></div>}
           </div></section>}
 
           {reviews.length > 0 && <section data-sec="reviews"><div className="wrap two">
             <div>
               <h2 data-words><Word>Reviews</Word></h2><Rule />
-              <div style={{ display: 'flex', alignItems: 'center', gap: 28, marginTop: 48 }}>
-                <span className="cond" style={{ order: 2, fontSize: 26, color: '#c9cdd1' }}>{deck.position} of {reviews.length}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: 36 }}>
+                <span className="cond" style={{ order: 2, fontSize: 21, color: '#c9cdd1' }}>{deck.position} of {reviews.length}</span>
                 {reviews.length > 1 && <MetalButton variant="dark" edge="#7d8288" style={{ width: 170 }} onClick={deck.next}>Next <ArrowIcon /></MetalButton>}
               </div>
             </div>
@@ -196,29 +196,29 @@ export default function DesktopSite({ active }: { active: boolean }) {
           </div></section>}
 
           {groups.length > 0 && <section data-sec="downloads"><div className="wrap">
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 48, marginBottom: 44 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 48, marginBottom: 26 }}>
               <h2 data-words><Word>Downloads</Word></h2>
-              <div style={{ flex: '0 0 440px', paddingBottom: 8 }}><Segmented labels={groups.map((g) => g.name)} value={dlTab} onChange={setDl} style={{ margin: 0 }} /></div>
+              <div style={{ flex: '0 0 420px' }}><Segmented labels={groups.map((g) => g.name)} value={dlTab} onChange={setDl} style={{ margin: 0 }} /></div>
             </div>
             <Rule /><div style={{ height: 40 }} />
             <Panes value={dlTab}>{groups.map((g) => ({ node: <FileGroup group={g} wide /> }))}</Panes>
           </div></section>}
 
-          <section data-sec="booking" style={{ marginTop: 170, padding: '150px 0 80px', isolation: 'isolate', overflow: 'hidden' }}>
+          <section data-sec="booking" style={{ marginTop: 140, padding: '130px 0 70px', isolation: 'isolate', overflow: 'hidden' }}>
             <div className="hbg" style={{ zIndex: -1, inset: 0, backgroundPosition: '50% 100%' }} />
             <div style={{ position: 'absolute', zIndex: -1, inset: 0, background: 'linear-gradient(180deg,rgba(7,7,8,.6),rgba(7,7,8,.1) 45%,rgba(7,7,8,.3) 78%,rgba(7,7,8,.88))' }} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
             <div className="wrap" style={{ position: 'relative' }}>
-              <div className="two" style={{ alignItems: 'start' }}>
+              <div className="two">
                 <div>
-                  <h2 data-words style={{ fontSize: 'clamp(80px,8.8vw,136px)', lineHeight: 0.84 }}>{contact.heading.split('\n').map((l, i) => <Fragment key={i}>{i > 0 && <br />}<Word>{l}</Word></Fragment>)}</h2>
-                  <div data-rise className="cond" style={{ fontSize: 30, lineHeight: 1.45, marginTop: 44 }}><ContactLines contact={contact} /></div>
+                  <h2 data-words>{contact.heading.split('\n').map((l, i) => <Fragment key={i}>{i > 0 && <br />}<Word>{l}</Word></Fragment>)}</h2>
+                  <div data-rise className="cond" style={{ fontSize: 23, lineHeight: 1.5, marginTop: 34 }}><ContactLines contact={contact} /></div>
                 </div>
                 <div className="bcard" data-rise>
                   <span className="edge chrome" /><span className="fill" style={{ background: '#131416' }} />
-                  <div style={{ position: 'absolute', inset: '0 0 auto', padding: '32px 38px 0' }}>
-                    <span style={{ font: '700 50px/1 var(--font-display), serif' }}>{STEP_TITLES[booking.step]}</span>
-                    <Ticks step={booking.step} gap={8} top={18} />
+                  <div style={{ position: 'absolute', inset: '0 0 auto', padding: '24px 28px 0' }}>
+                    <span style={{ font: '700 36px/1 var(--font-display), serif' }}>{STEP_TITLES[booking.step]}</span>
+                    <Ticks step={booking.step} gap={8} top={14} />
                   </div>
                   <BookingSteps booking={booking} doneLabel="Start again" onDone={booking.reset} />
                 </div>

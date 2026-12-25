@@ -204,9 +204,9 @@ export default function MobileSite({ active }: { active: boolean }) {
           </section>
 
           {av && <section data-sec="av">
-            <h2 data-rise>Audio<br />/ Video</h2><Rule />
+            <h2 data-rise style={{ whiteSpace: 'nowrap' }}>Audio / Video</h2><Rule />
             {video && <div className="pwrap" data-rise style={{ marginTop: 34 }}><Player show={show} /></div>}
-            {tracks.length > 0 && <div style={{ marginTop: 36 }}><TrackList show={show} titleSize={23} /></div>}
+            {tracks.length > 0 && <div style={{ marginTop: 36 }}><TrackList show={show} titleSize={20} /></div>}
           </section>}
 
           {reviews.length > 0 && <section data-sec="reviews">
@@ -219,7 +219,7 @@ export default function MobileSite({ active }: { active: boolean }) {
           </section>}
 
           {groups.length > 0 && <section data-sec="downloads">
-            <h2 data-rise style={{ fontSize: 70 }}>Downloads</h2><Rule />
+            <h2 data-rise>Downloads</h2><Rule />
             <p data-rise className="lead" style={{ margin: '24px 0 0' }}>{downloads.intro}</p>
             <Segmented labels={groups.map((g) => g.name)} value={dlTab} onChange={setDl} style={{ margin: '28px 0 20px' }} />
             <Panes value={dlTab}>{groups.map((g) => ({ node: <FileGroup group={g} /> }))}</Panes>
@@ -230,8 +230,8 @@ export default function MobileSite({ active }: { active: boolean }) {
             <div style={{ position: 'absolute', zIndex: -1, inset: 0, background: 'linear-gradient(180deg,rgba(7,7,8,.6),rgba(7,7,8,.1) 45%,rgba(7,7,8,.35) 78%,rgba(7,7,8,.85))' }} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
             <h2 data-rise>{contact.heading.split('\n').map((l, i) => <Fragment key={i}>{i > 0 && <br />}{l}</Fragment>)}</h2>
-            <MetalButton variant="red" data-rise="" onClick={openSheet} style={{ width: '100%', height: 64, margin: '38px 0 34px', fontSize: 23 }}>{hero.book}</MetalButton>
-            <div data-rise className="cond" style={{ fontSize: 26, lineHeight: 1.45 }}><ContactLines contact={contact} /></div>
+            <MetalButton variant="red" data-rise="" onClick={openSheet} style={{ width: '100%', height: 58, margin: '30px 0 28px', fontSize: 20 }}>{hero.book}</MetalButton>
+            <div data-rise className="cond" style={{ fontSize: 21, lineHeight: 1.5 }}><ContactLines contact={contact} /></div>
             <p style={{ margin: '60px 0 0', fontSize: 16, color: '#c9cdd1' }}>{general.disclaimer}</p>
           </section>
         </main>
@@ -272,7 +272,7 @@ export default function MobileSite({ active }: { active: boolean }) {
         <div style={{ position: 'absolute', inset: '0 0 auto', height: 104, padding: '12px 20px 0', touchAction: 'none', cursor: 'grab' }} onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}>
           <div style={{ width: 44, height: 4, background: '#7d8288', margin: '0 auto 16px' }} />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 44 }}>
-            <span style={{ font: '700 40px/1 var(--font-display), serif' }}>{STEP_TITLES[booking.step]}</span>
+            <span style={{ font: '700 32px/1 var(--font-display), serif' }}>{STEP_TITLES[booking.step]}</span>
             <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={closeSheet} aria-label="Close" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', marginRight: -10 }}>
               <svg width="18" height="18" viewBox="0 0 18 18" stroke="#fff" strokeWidth="2.4" aria-hidden="true"><path d="m1 1 16 16M17 1 1 17" /></svg>
             </button>

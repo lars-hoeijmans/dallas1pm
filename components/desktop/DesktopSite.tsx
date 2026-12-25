@@ -136,7 +136,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
             <div className="beam" style={css({ right: '24%', background: 'linear-gradient(180deg,rgba(255,50,58,.75),transparent 92%)', '--a': '14deg', '--b': '-9deg', animationDuration: '11s' })} />
             <div className="beam" style={css({ right: 0, background: 'linear-gradient(180deg,rgba(220,230,255,.32),transparent 90%)', '--a': '22deg', '--b': '2deg', animationDuration: '8s' })} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
-            <div className="bandw" data-band><div className="bpx" data-bpx><Image src="/images/band.webp" alt={bandAlt} width={1776} height={1003} sizes="83vw" loading="eager" /></div></div>
+            <div className="bandw" data-band><div className="bpx" data-bpx><Image src="/images/band-stage.webp" alt={bandAlt} width={1254} height={850} sizes="66vw" loading="eager" /></div></div>
             <div className="follow" data-follow />
             <Embers count={22} start={3} step={41} spread={95} speed={[6, 7]} delay={1.3} drift={[47, 160]} />
             <div className="right" data-crest>

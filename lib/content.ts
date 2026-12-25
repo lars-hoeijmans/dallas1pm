@@ -1,7 +1,7 @@
 // All the site's words and pictures. Text in [square brackets] is still to be filled in.
 
 export const crestAlt = 'Dallas 1pm, Dutch Saxon Tribute. Come Crusader let the battle commence';
-export const bandAlt = 'The five members of Dallas 1pm against red stage smoke';
+export const bandAlt = 'Dallas 1pm live on stage: singer, two guitarists, bassist and drummer';
 export const disclaimer = 'Dallas 1pm is a tribute act and is not affiliated with Saxon.';
 export const contact = ['[Contact name]', '[Phone number]', '[Email address]'];
 
@@ -12,11 +12,11 @@ export const bio = [
 ];
 
 export const members = [
-  { img: '/images/member-vocals.jpg', name: '[Name]', role: 'Vocals', alt: 'The singer with long hair and a patched denim vest, singing into a microphone' },
-  { img: '/images/member-guitar-1.jpg', name: '[Name]', role: 'Guitar', alt: 'Guitarist in a skull T-shirt playing a black electric guitar' },
-  { img: '/images/member-guitar-2.jpg', name: '[Name]', role: 'Guitar', alt: 'Guitarist with dark curly hair playing a white electric guitar' },
-  { img: '/images/member-bass.jpg', name: '[Name]', role: 'Bass', alt: 'Bassist playing a sunburst bass in front of the Dallas 1pm banner' },
-  { img: '/images/member-drums.jpg', name: '[Name]', role: 'Drums', alt: 'Long-haired drummer behind the kit' },
+  { img: '/images/member-vocals.jpg', name: 'Walter', role: 'Vocals', alt: 'Walter, the singer with long hair and a patched denim vest, singing into a microphone' },
+  { img: '/images/member-guitar-1.jpg', name: 'Abel', role: 'Guitar', alt: 'Guitarist in a skull T-shirt playing a black electric guitar' },
+  { img: '/images/member-guitar-2.jpg', name: 'Do', role: 'Guitar', alt: 'Guitarist with dark curly hair playing a white electric guitar' },
+  { img: '/images/member-bass.jpg', name: 'Marcel', role: 'Bass', alt: 'Bassist playing a sunburst bass in front of the Dallas 1pm banner' },
+  { img: '/images/member-drums.jpg', name: 'Tom', role: 'Drums', alt: 'Long-haired drummer behind the kit' },
 ];
 
 export const video = { title: '[Live video title]', venue: '[Venue, year]', seconds: 214 };

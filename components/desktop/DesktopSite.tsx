@@ -138,11 +138,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
         <main>
           <Ground />
           <div className="pin" data-sec="top"><div className="hero" data-hero>
-            <div className="hbg" data-hbg />
-            <div className="beam" style={css({ left: '6%', background: 'linear-gradient(180deg,rgba(220,230,255,.4),transparent 90%)', '--a': '-20deg', '--b': '6deg' })} />
-            <div className="beam" style={css({ left: '34%', background: 'linear-gradient(180deg,rgba(255,60,66,.7),transparent 92%)', '--a': '16deg', '--b': '-12deg', animationDuration: '9s' })} />
-            <div className="beam" style={css({ right: '24%', background: 'linear-gradient(180deg,rgba(255,50,58,.75),transparent 92%)', '--a': '14deg', '--b': '-9deg', animationDuration: '11s' })} />
-            <div className="beam" style={css({ right: 0, background: 'linear-gradient(180deg,rgba(220,230,255,.32),transparent 90%)', '--a': '22deg', '--b': '2deg', animationDuration: '8s' })} />
+            <div className="hbg dim" data-hbg />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
             <div className="bandw" data-band style={css({ '--ar': (hero.photo.w / hero.photo.h).toFixed(3) })}><div className="bpx" data-bpx><Image src={hero.photo.url} alt={hero.alt} width={hero.photo.w} height={hero.photo.h} sizes="66vw" loading="eager" /></div></div>
             <div className="follow" data-follow />

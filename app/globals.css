@@ -23,8 +23,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 /* hero */
 .m .hero{position:relative;height:100vh;height:100dvh;min-height:520px;overflow:hidden;display:flex;flex-direction:column;align-items:center}
 .m .hbg{position:absolute;inset:-6% -10%;background:url(/images/stage.jpg) 46% 60%/cover;will-change:transform}
-.m .beam{position:absolute;top:-12%;width:120px;height:78%;transform-origin:50% 0;clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);opacity:.5;animation:sway 7s ease-in-out infinite alternate}
-@keyframes sway{from{transform:rotate(var(--a))}to{transform:rotate(var(--b))}}
+.m .hbg.dim{background-image:url(/images/hero-stage.jpg)}
 .m .crestw{position:relative;z-index:2;width:min(88%,44vh);margin-top:max(5.5vh,30px);flex:none;will-change:transform}
 .m .sweep{position:absolute;inset:0;-webkit-mask:url(/images/crest.webp) center/100% 100%;mask:url(/images/crest.webp) center/100% 100%;overflow:hidden}
 .m .sweep::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:34%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-160%) skewX(-18deg);animation:sweep 6s 1.2s var(--ease) infinite}
@@ -101,7 +100,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .skip{position:absolute;top:0;bottom:0;width:42%;display:grid;place-items:center;font:700 22px/1 var(--font-cond),sans-serif;opacity:0;pointer-events:none;background:rgba(211,18,29,.35)}
 .m .scales{background:radial-gradient(circle at 50% -10%,#ff5a5f 0 36%,#c5101a 39% 62%,#5f060b 66%) 0 0/9px 100%}
 .m .ghost{position:absolute;top:8px;left:0;width:2px;height:20px;background:#fff;opacity:0;pointer-events:none}.m .ghost b{position:absolute;bottom:26px;left:0;transform:translateX(-50%);background:#f1f2f3;color:#0a0a0b;padding:6px 10px;font:700 16px/1 var(--font-cond),sans-serif;font-variant-numeric:tabular-nums}
-.m .rest .beam,.m .rest .ember,.m .rest .bandw img,.m .rest .sweep::after{animation-play-state:paused}
+.m .rest .ember,.m .rest .bandw img,.m .rest .sweep::after{animation-play-state:paused}
 /* tracks */
 .m .trow{position:relative;background:linear-gradient(90deg,rgba(214,220,226,.5),rgba(214,220,226,.12) 60%,transparent) 0 0/100% 1px no-repeat}
 .m .trow::before{content:"";position:absolute;inset:1px -12px 0;background:linear-gradient(90deg,rgba(200,20,28,.34),rgba(200,20,28,.06) 62%,transparent);opacity:0;transition:opacity .3s;pointer-events:none}.m .trow.on::before{opacity:1}@media (hover:hover){.m .trow:hover::before{opacity:1}}
@@ -185,7 +184,6 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 /* hero */
 .m.d .hero{display:block;min-height:680px}
 .m.d .hbg{background-position:50% 60%}
-.m.d .beam{width:240px;height:96%}
 .m.d .follow{position:absolute;left:-380px;top:-380px;width:760px;height:760px;background:radial-gradient(closest-side,rgba(255,120,110,.3),rgba(255,40,50,.12) 45%,transparent);mix-blend-mode:screen;will-change:transform;pointer-events:none;z-index:2}
 .m.d .bandw{left:-1.5%;margin:0;width:min(66%,82.7vh * var(--ar,1.475));bottom:0;-webkit-mask-image:none;mask-image:none}
 .m.d .bandw img{animation:none}

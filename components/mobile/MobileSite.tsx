@@ -172,10 +172,7 @@ export default function MobileSite({ active }: { active: boolean }) {
         <main>
           <Ground />
           <div className="pin" data-sec="top"><div className="hero" data-hero>
-            <div className="hbg" data-hbg />
-            <div className="beam" style={css({ left: '4%', background: 'linear-gradient(180deg,rgba(255,70,76,.85),transparent 92%)', '--a': '-16deg', '--b': '7deg' })} />
-            <div className="beam" style={css({ right: '2%', background: 'linear-gradient(180deg,rgba(255,50,58,.8),transparent 92%)', '--a': '18deg', '--b': '-5deg', animationDuration: '9s' })} />
-            <div className="beam" style={css({ left: '38%', background: 'linear-gradient(180deg,rgba(220,230,255,.45),transparent 90%)', '--a': '9deg', '--b': '-11deg', animationDuration: '11s' })} />
+            <div className="hbg dim" data-hbg />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
             <div className="bandw" data-band style={css({ '--ar': (hero.photo.w / hero.photo.h).toFixed(3) })}><Image src={hero.photo.url} alt={hero.alt} width={hero.photo.w} height={hero.photo.h} sizes="104vw" loading="eager" /></div>
             <Embers count={11} start={6} step={37} spread={90} speed={[5, 6]} delay={1.7} drift={[29, 70]} />

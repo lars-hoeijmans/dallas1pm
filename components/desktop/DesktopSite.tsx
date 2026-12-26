@@ -7,7 +7,7 @@ import { useContent } from '@/lib/ContentContext';
 import { STEP_TITLES, useBooking } from '@/lib/useBooking';
 import { useShow } from '@/lib/useShow';
 import { useStage } from '@/lib/useStage';
-import { calm, clamp, css } from '@/lib/util';
+import { calm, clamp, css, landing } from '@/lib/util';
 import { Paragraphs } from '../shared/Paragraphs';
 import BookingSteps, { Ticks } from '../shared/BookingSteps';
 import { FileGroup } from '../shared/Downloads';
@@ -85,8 +85,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
     const list = sections();
     const i = list.findIndex((s) => s.dataset.sec === id);
     if (i < 0) return;
-    const top = i ? list[i].offsetTop - (id === 'booking' ? 14 : 4) : 0;
-    stage.travel(top);
+    stage.travel(i ? list[i].offsetTop + landing(id, true) : 0);
   };
   const watch = () => { jump('av'); show.play(true); };
 

@@ -30,29 +30,55 @@ export const Row = ({ row, onOpen }: { row: GigRow; onOpen: () => void }) => {
       <button type="button" className="gig-row" onClick={onOpen}>
         <span className="date" aria-hidden="true"><b>{day}</b>{month && <small>{month}</small>}</span>
         <span><b>{titleOf(g)}</b><small>{dayInWords(g.day, true)}{g.start && `, ${g.start}`}{g.kind && ` · ${g.kind}`}</small>{status === 'new' && <small>Asked by {g.name}, <When at={row.at} /></small>}</span>
-        <em className={`tag ${status}`}>{words[status]}</em>
+        {status !== 'new' && <em className={`tag ${status}`}>{words[status]}</em>}
       </button>
     </li>
   );
 };
 
-export function Gigs({ rows, linked, notify, fault, late }: { rows: GigRow[]; linked: boolean; notify: string[]; fault: string; late: string }) {
+/** What went wrong with the emails or the shared calendar, and how to put it right. */
+export function Troubles({ fault, late }: { fault: string; late: string }) {
   const { act, busy } = useAct();
+  return (
+    <>
+      {fault && <p className="note strong">The last email about a new request did not go out: {fault} <Go href="/admin/calendars">Send a test</Go></p>}
+      {late && <p className="note strong">The shared calendar is behind: {late} <button type="button" className="link" disabled={busy} onClick={() => act(async () => { const a = await api<Synced>('POST', 'sync'); if (a.problem) throw new Error(a.problem); }, 'The calendar is up to date.')}>Try again</button></p>}
+    </>
+  );
+}
+
+/** The window a gig opens in. Admins change it there, band members read it. */
+export function GigWindow({ open, onClose }: { open: GigRow | 'add' | null; onClose: () => void }) {
+  const { data: { gigs, admin } } = useAdmin();
+  const row = open === 'add' ? null : open;
+  return (
+    <Dialog open={open !== null} onClose={onClose} wide={Boolean(admin)} title={row ? titleOf(row.gig) : 'Add a gig'}>
+      {open && (admin ? <Form row={row} rows={gigs} linked={Boolean(admin.google)} onDone={onClose} /> : row && <Facts row={row} />)}
+    </Dialog>
+  );
+}
+
+function Facts({ row: { gig: g, status } }: { row: GigRow }) {
+  const facts: [string, ReactNode][] = [
+    ['Date', dayInWords(g.day)], ['Time', [g.start, g.end].filter(Boolean).join(' – ')], ['Venue or event', g.venue], ['City', g.city], ['Kind of event', g.kind],
+    ['Contact', g.name], ['Phone', g.phone && <a href={`tel:${g.phone.replace(/[^\d+]/g, '')}`}>{g.phone}</a>], ['Email', g.email && <a href={`mailto:${encodeURIComponent(g.email)}`}>{g.email}</a>], ['For the band', g.notes],
+  ];
+  return <><p><em className={`tag ${status}`}>{words[status]}</em></p><dl className="facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>;
+}
+
+export function Gigs({ rows, linked, notify, fault, late }: { rows: GigRow[]; linked: boolean; notify: string[]; fault: string; late: string }) {
   const [open, setOpen] = useState<GigRow | 'add' | null>(null);
   const [old, setOld] = useState(false);
   const { fresh, coming, past } = sorted(rows);
   const show = (list: GigRow[]) => <ul className="gigs">{list.map((r) => <Row key={r.id} row={r} onOpen={() => setOpen(r)} />)}</ul>;
   return (
     <>
-      {fault && <p className="note strong">The last email about a new request did not go out: {fault} <Go href="/admin/calendars">Send a test</Go></p>}
-      {late && <p className="note strong">The shared calendar is behind: {late} <button type="button" className="link" disabled={busy} onClick={() => act(async () => { const a = await api<Synced>('POST', 'sync'); if (a.problem) throw new Error(a.problem); }, 'The calendar is up to date.')}>Try again</button></p>}
+      <Troubles fault={fault} late={late} />
       {(!linked || !notify.length) && <Go href="/admin/calendars" className="alert calm"><Icon name="calendars" /><span><b>{linked ? 'Nobody gets an email about new requests yet' : 'Emails and the shared calendar are not set up yet'}</b>{linked ? 'Choose who hears about them.' : 'Connect the band’s Gmail to switch them on.'}</span><Icon name="next" /></Go>}
       <section className="gig-part"><h2>New requests</h2>{fresh.length ? show(fresh) : <p className="muted">Nothing new. Requests from the site show up here.</p>}</section>
       <section className="gig-part"><header><h2>Coming up</h2><button type="button" className="btn" onClick={() => setOpen('add')}><Icon name="plus" size={20} />Add a gig</button></header>{coming.length ? show(coming) : <p className="muted">No gigs planned yet. Got one by phone or email? Add it here too.</p>}</section>
       {past.length > 0 && <section className="gig-part"><header><h2>Played or not happening</h2><button type="button" className="btn quiet" aria-expanded={old} onClick={() => setOld(!old)}>{old ? 'Hide' : `Show ${past.length}`}</button></header>{old && show(past)}</section>}
-      <Dialog open={open !== null} onClose={() => setOpen(null)} wide title={open === 'add' ? 'Add a gig' : open ? titleOf(open.gig) : ''}>
-        {open && <Form row={open === 'add' ? null : open} rows={rows} linked={linked} onDone={() => setOpen(null)} />}
-      </Dialog>
+      <GigWindow open={open} onClose={() => setOpen(null)} />
     </>
   );
 }
@@ -65,11 +91,6 @@ export function GigsToSee({ rows, feed }: { rows: GigRow[]; feed: string }) {
   const { fresh, coming, past } = sorted(rows);
   const url = () => `${location.origin}${feed}`;
   const show = (list: GigRow[]) => <ul className="gigs">{list.map((r) => <Row key={r.id} row={{ ...r, unread: false }} onOpen={() => setOpen(r)} />)}</ul>;
-  const g = open?.gig;
-  const facts: [string, ReactNode][] = g ? [
-    ['Date', dayInWords(g.day)], ['Time', [g.start, g.end].filter(Boolean).join(' – ')], ['Venue or event', g.venue], ['City', g.city], ['Kind of event', g.kind],
-    ['Contact', g.name], ['Phone', g.phone && <a href={`tel:${g.phone.replace(/[^\d+]/g, '')}`}>{g.phone}</a>], ['Email', g.email && <a href={`mailto:${encodeURIComponent(g.email)}`}>{g.email}</a>], ['For the band', g.notes],
-  ] : [];
   return (
     <>
       <section className="gig-part"><h2>Coming up</h2>{coming.length ? show(coming) : <p className="muted">No gigs planned yet.</p>}</section>
@@ -82,9 +103,7 @@ export function GigsToSee({ rows, feed }: { rows: GigRow[]; feed: string }) {
         </div>
         <small className="below">Do you use Google Calendar? Then ask an admin to share the band’s calendar with you: changes show up faster there. Keep the link within the band.</small>
       </Card>
-      <Dialog open={open !== null} onClose={() => setOpen(null)} title={g ? titleOf(g) : ''}>
-        {open && <><p><em className={`tag ${open.status}`}>{words[open.status]}</em></p><dl className="facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>}
-      </Dialog>
+      <GigWindow open={open} onClose={() => setOpen(null)} />
     </>
   );
 }

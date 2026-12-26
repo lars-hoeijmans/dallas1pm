@@ -1,5 +1,5 @@
 const paths = {
-  overview: 'M4 11.5 12 5l8 6.5M6 10v9h4.5v-5h3v5H18v-9',
+  dashboard: 'M4.500 4.500h6v7h-6zM13.500 4.500h6v4h-6zM4.500 14.500h6v5h-6zM13.500 11.500h6v8h-6z',
   home: 'M4 5h16v14H4zM4 15l4.5-4.5L13 15l2.500-2.500L20 17M15.500 9.500h.01',
   bio: 'M5 5h14M5 9.500h14M5 14h14M5 18.500h8',
   'line-up': 'M9 11a3.200 3.200 0 1 0 0-6.400A3.200 3.200 0 0 0 9 11zM3 19.500c0-3.500 2.500-5.500 6-5.500s6 2 6 5.500M15.500 5a3 3 0 0 1 0 5.800M17.500 14.300c2.200.6 3.500 2.400 3.500 5.200',
@@ -18,7 +18,7 @@ const paths = {
   up: 'M6 14.500 12 8.500l6 6', down: 'm6 9.500 6 6 6-6', bin: 'M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7M10.500 10.500v5.500M13.500 10.500v5.500',
   plus: 'M12 5v14M5 12h14', close: 'm6 6 12 12M18 6 6 18', check: 'm5 12.500 4.500 4.500L19 7.500', back: 'M14.500 6 8.500 12l6 6', next: 'm9.500 6 6 6-6 6',
   eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-  upload: 'M12 16V5M7 9.500l5-5 5 5M4.500 19.500h15', phone: 'M8 3.500h8v17H8zM11 18h2', screen: 'M3.500 5h17v11h-17zM9 20h6M12 16v4', out: 'M14 5H5v14h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500', file: 'M6 3.500h8l4 4v13H6zM14 3.500v4h4',
+  upload: 'M12 16V5M7 9.500l5-5 5 5M4.500 19.500h15', phone: 'M8 3.500h8v17H8zM11 18h2', screen: 'M3.500 5h17v11h-17zM9 20h6M12 16v4', out: 'M10 6H5v13h13v-5M13.500 5H19v5.500M19 5l-8.500 8.500', leave: 'M14 5H5v14h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500', menu: 'M4 7h16M4 12h16M4 17h16', file: 'M6 3.500h8l4 4v13H6zM14 3.500v4h4',
 };
 export type IconName = keyof typeof paths;
 export const Icon = ({ name, size = 22 }: { name: IconName; size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={paths[name]} /></svg>;

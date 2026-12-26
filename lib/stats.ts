@@ -5,6 +5,8 @@ export type Stats = {
   /** The first day anything was counted, or empty. */
   since: string;
   visitors: number; views: number; downloads: number; requests: number; phones: number;
+  /** The same number of days before this period, once there was counting all that time. */
+  before: null | { visitors: number; views: number; downloads: number; requests: number };
   /** Oldest first, without gaps. `from` is the first day of the bar. */
   line: { from: string; to: string; n: number }[];
   countries: Counted[]; regions: Counted[]; cities: Counted[]; sources: Counted[]; files: Counted[];

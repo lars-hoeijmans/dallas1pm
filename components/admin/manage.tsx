@@ -8,7 +8,7 @@ import { api, say } from './api';
 import { Dialog } from './Dialog';
 import { Card } from './fields';
 import { Icon } from './Icon';
-import { nameOfKey } from './pages';
+import { roleNames, whatChanged } from './pages';
 import { useAdmin } from './store';
 
 const when = (at: string) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -39,7 +39,7 @@ export function History({ rows }: { rows: Version[] }) {
       <ol className="history">
         {list.map((v, i) => (
           <li key={v.id}>
-            <div><b>{v.id ? <When at={v.at} /> : 'The first version of the site'}</b>{v.id > 0 && <span>{v.author} changed {v.changed.length > 7 ? 'the whole site' : v.changed.map(nameOfKey).join(', ')}</span>}</div>
+            <div><b>{v.id ? <When at={v.at} /> : 'The first version of the site'}</b>{v.id > 0 && <span>{v.author} changed {whatChanged(v.changed)}</span>}</div>
             {i === 0 ? <em>On the site now</em> : <button type="button" className="btn quiet" onClick={() => setBack(v)}>Go back to this</button>}
           </li>
         ))}
@@ -53,7 +53,6 @@ export function History({ rows }: { rows: Version[] }) {
 }
 
 const roles = { admin: 'Changes the site, plans the gigs and manages people', member: 'Sees the gigs and the statistics, and has their own account' };
-const called = { admin: 'Admin', member: 'Band member' };
 
 export function People({ people, invites }: { people: Person[]; invites: Invite[] }) {
   const { me, toast } = useAdmin();
@@ -70,7 +69,7 @@ export function People({ people, invites }: { people: Person[]; invites: Invite[
           {people.map((p) => (
             <li key={p.id}>
               <div><b>{p.name}{p.id === me.id && ' (you)'}</b><span>{p.email}</span></div>
-              {p.id === me.id ? <span className="role">{called[p.role]}</span> : <label className="pick"><span className="hide">Role of {p.name}</span><select value={p.role} disabled={busy} onChange={(e) => act(() => api('PATCH', `people/${p.id}`, { role: e.target.value }), `${p.name} is now ${e.target.value === 'admin' ? 'an admin' : 'a band member'}.`)}><option value="member">Band member</option><option value="admin">Admin</option></select></label>}
+              {p.id === me.id ? <span className="role">{roleNames[p.role]}</span> : <label className="pick"><span className="hide">Role of {p.name}</span><select value={p.role} disabled={busy} onChange={(e) => act(() => api('PATCH', `people/${p.id}`, { role: e.target.value }), `${p.name} is now ${e.target.value === 'admin' ? 'an admin' : 'a band member'}.`)}><option value="member">Band member</option><option value="admin">Admin</option></select></label>}
               {p.id !== me.id && <><button type="button" className="btn quiet" disabled={busy} onClick={() => share(`reset/${p.id}`, {}, p.name, true)}>New password</button><button type="button" className="icon" onClick={() => setGone(p)} aria-label={`Remove ${p.name}`}><Icon name="bin" /></button></>}
             </li>
           ))}
@@ -85,7 +84,7 @@ export function People({ people, invites }: { people: Person[]; invites: Invite[
             <div className="field"><label htmlFor="pn">Name</label><input id="pn" required maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
             <div className="field"><label htmlFor="pe">Email address</label><input id="pe" type="email" required maxLength={200} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
           </div>
-          <div className="choice tall" role="group" aria-label="Role">{(['member', 'admin'] as const).map((r) => <button key={r} type="button" aria-pressed={form.role === r} onClick={() => setForm({ ...form, role: r })}><b>{called[r]}</b><small>{roles[r]}</small></button>)}</div>
+          <div className="choice tall" role="group" aria-label="Role">{(['member', 'admin'] as const).map((r) => <button key={r} type="button" aria-pressed={form.role === r} onClick={() => setForm({ ...form, role: r })}><b>{roleNames[r]}</b><small>{roles[r]}</small></button>)}</div>
           <button className="btn red" disabled={busy}>Make the link</button>
         </form>
       </Card>

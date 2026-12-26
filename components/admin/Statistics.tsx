@@ -5,20 +5,30 @@ import { dayInWords } from '@/lib/gigs';
 import { ranges, type Counted, type Stats } from '@/lib/stats';
 import { api, say } from './api';
 import { Card } from './fields';
+import { Icon } from './Icon';
 import { useAdmin } from './store';
 
-const number = (n: number) => n.toLocaleString('en-GB');
+export const number = (n: number) => n.toLocaleString('en-GB');
 const short = (day: string) => dayInWords(day, true).split(' ').slice(1, 3).join(' ');
 const visitors = (n: number) => `${number(n)} ${n === 1 ? 'visitor' : 'visitors'}`;
 
-export const Tiles = ({ s }: { s: Stats }) => (
+type Counts = keyof NonNullable<Stats['before']>;
+
+/** How a number did against the same number of days before it. */
+export function Change({ s, of }: { s: Stats; of: Counts }) {
+  if (!s.before) return null;
+  const [now, was] = [s[of], s.before[of]];
+  return <small className={now > was ? 'more-than' : ''}>{now !== was && <Icon name={now > was ? 'up' : 'down'} size={16} />}{now === was ? 'Same as before' : `${now > was ? 'Up' : 'Down'} from ${number(was)}`}</small>;
+}
+
+const Tiles = ({ s }: { s: Stats }) => (
   <dl className="numbers">
-    {([['Visitors', s.visitors], ['Visits', s.views], ['Downloads', s.downloads], ['Gig requests', s.requests]] as const).map(([k, n]) => <div key={k}><dt>{k}</dt><dd>{number(n)}</dd></div>)}
+    {([['Visitors', 'visitors'], ['Visits', 'views'], ['Downloads', 'downloads'], ['Gig requests', 'requests']] as const).map(([name, k]) => <div key={k}><dt>{name}</dt><dd>{number(s[k])}</dd><Change s={s} of={k} /></div>)}
   </dl>
 );
 
 /** Visitors over time. Point at a bar, or walk through them with the arrow keys. */
-function Bars({ line }: { line: Stats['line'] }) {
+export function Bars({ line }: { line: Stats['line'] }) {
   const [at, setAt] = useState<number | null>(null);
   const top = Math.max(4, ...line.map((b) => b.n));
   // Round numbers on the axis: 1, 2 or 5 times a power of ten.
@@ -80,12 +90,15 @@ export default function Statistics() {
       {!s ? <p className="muted">One moment…</p> : <>
         <Tiles s={s} />
         <Card title="Visitors" about={s.visitors > 0 ? `${s.days === 30 ? 'Per day.' : s.days === 90 ? 'Per week.' : 'Per four weeks.'} ${Math.round((s.phones / s.visitors) * 100)}% came on a phone.` : undefined}>{s.visitors ? <Bars key={days} line={s.line} /> : <p className="muted">{nobody}</p>}</Card>
+        <div className="board even"><div>
         <Card title="Where they come from" side={<div className="choice small places" role="group" aria-label="Kind of place">{(Object.keys(places) as (keyof typeof places)[]).map((k) => <button key={k} type="button" aria-pressed={place === k} onClick={() => setPlace(k)}>{places[k]}</button>)}</div>}>
           <Ranking key={place + days} rows={s[place]} none={nobody} />
           {place !== 'countries' && s[place].length > 0 && <small className="below">An estimate, based on the internet connection. On a phone it is often the nearest big city.</small>}
         </Card>
+        </div><div>
         <Card title="Downloads"><Ranking key={days} rows={s.files} none="Nobody downloaded a file in this period." /></Card>
         <Card title="How they found the site"><Ranking key={days} rows={s.sources} none={nobody} /></Card>
+        </div></div>
       </>}
       <p className="muted small">{data.stats.since ? `Counting since ${dayInWords(data.stats.since)}. ` : 'Counting starts with the next visitor. '}A visitor counts once a day, a visit every time. There are no cookies, and nothing is kept that leads back to a person.</p>
     </>

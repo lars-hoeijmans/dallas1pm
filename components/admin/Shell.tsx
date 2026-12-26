@@ -1,11 +1,11 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { api } from './api';
+import { useEffect, useRef, useState } from 'react';
 import { Go } from './Go';
-import { Icon, type IconName } from './Icon';
-import { changedPages, otherPages, pageOf, sitePages } from './pages';
+import { Icon } from './Icon';
+import { changedPages, pageOf, sitePages } from './pages';
+import Sidebar from './Sidebar';
 import { useAdmin } from './store';
 import View from './View';
 
@@ -58,7 +58,7 @@ function Preview({ at, hidden, onClose }: { at?: string; hidden?: boolean; onClo
   );
 }
 
-export default function Shell() {
+export default function Shell({ folded }: { folded: string[] }) {
   const { me, data, reload, draft, live, dirty, publish, discard, publishing } = useAdmin();
   const changed = changedPages(draft, live, dirty);
   const path = usePathname();
@@ -68,6 +68,9 @@ export default function Shell() {
   const unread = admin ? data.gigs.filter((r) => r.unread).length : 0;
   const [roomy, setRoomy] = useState(false);
   const [peek, setPeek] = useState(false);
+  // On a phone the menu slides in from the side.
+  const [menu, setMenu] = useState(false);
+  const burger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const m = matchMedia('(min-width: 1240px)');
     const fit = () => setRoomy(m.matches);
@@ -75,7 +78,7 @@ export default function Shell() {
     m.addEventListener('change', fit);
     return () => m.removeEventListener('change', fit);
   }, []);
-  useEffect(() => { setPeek(false); document.querySelector('.content')?.scrollTo(0, 0); window.scrollTo(0, 0); }, [path]);
+  useEffect(() => { setPeek(false); setMenu(false); document.querySelector('.content')?.scrollTo(0, 0); window.scrollTo(0, 0); }, [path]);
   useEffect(() => {
     const title = pageOf(slug)?.title;
     document.title = `${slug && title ? `${title} · ` : ''}Dallas 1pm admin`;
@@ -91,28 +94,28 @@ export default function Shell() {
     return () => removeEventListener('keydown', esc);
   }, [peek]);
 
-  const item = (s: IconName | '', title: string, icon: IconName, more?: ReactNode) => (
-    <Go key={s} href={`/admin${s && `/${s}`}`} className={slug === s ? 'on' : ''} aria-current={slug === s ? 'page' : undefined}><Icon name={icon} /><span>{title}</span>{more}</Go>
-  );
-  const signOut = async () => { await api('POST', 'logout').catch(() => {}); location.href = '/admin/login'; };
+  useEffect(() => {
+    if (!menu) return;
+    const button = burger.current;
+    document.querySelector<HTMLElement>('.side .icon')?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); };
+    const wide = matchMedia('(min-width: 900px)');
+    const grow = () => { if (wide.matches) setMenu(false); };
+    addEventListener('keydown', esc);
+    wide.addEventListener('change', grow);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { removeEventListener('keydown', esc); wide.removeEventListener('change', grow); document.documentElement.style.overflow = ''; button?.focus({ preventScroll: true }); };
+  }, [menu]);
 
   return (
-    <div className={`shell ${slug ? 'deep' : 'top'} ${page ? 'editing' : ''}`}>
-      <aside className="side">
-        <Go href="/admin" className="brand"><img src="/images/wordmark.webp" alt="Dallas 1pm" width={150} /></Go>
-        <nav aria-label="Admin">
-          {item('', 'Overview', 'overview')}
-          {item('gigs', 'Gigs', 'gigs', unread > 0 && <b className="badge" aria-label={`${unread} new`}>{unread}</b>)}
-          {item('statistics', 'Statistics', 'statistics')}
-          {admin && <h2>The site</h2>}
-          {admin && sitePages.map((p) => item(p.slug, p.title, p.slug, changed.includes(p) && <i className="dot" title="Not on the site yet" />))}
-          {admin && <h2>Behind the scenes</h2>}
-          {otherPages.filter((p) => admin || !p.admin).map((p) => item(p.slug, p.title, p.slug))}
-        </nav>
-        <div className="foot"><span>{me.name}</span><button type="button" className="link" onClick={signOut}>Sign out</button></div>
-      </aside>
-      <div className="content">
-        {slug && <Go href="/admin" className="crumb"><Icon name="back" size={20} />Overview</Go>}
+    <div className={`shell ${page ? 'editing' : ''}`}>
+      <Sidebar slug={slug} folded={folded} open={menu} onClose={() => setMenu(false)} />
+      {menu && <div className="side-veil" onClick={() => setMenu(false)} />}
+      <div className="content" inert={menu}>
+        <header className="topbar">
+          <button ref={burger} type="button" className="icon" onClick={() => setMenu(true)} aria-label={unread ? `Menu, ${unread} new gig requests` : 'Menu'} aria-expanded={menu} aria-controls="menu"><Icon name="menu" size={24} />{unread > 0 && <b />}</button>
+          <Go href="/admin"><img src="/images/wordmark.webp" alt="Dallas 1pm, dashboard" width={92} /></Go>
+        </header>
         <main><View slug={slug} /></main>
       </div>
       {roomy && (page || warm) && <Preview at={page?.at} hidden={!page} />}

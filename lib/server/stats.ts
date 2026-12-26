@@ -52,7 +52,8 @@ export async function stats(wanted: number): Promise<Stats> {
   const step = days === 30 ? 1 : days === 90 ? 7 : 28;
   const bars = Math.ceil(days / step);
   const start = plus(end, 1 - bars * step);
-  const [perDay, countries, regions, cities, sources, files, [asked], [first]] = await Promise.all([
+  const earlier = plus(start, -bars * step);
+  const [perDay, countries, regions, cities, sources, files, [asked], [first], [before]] = await Promise.all([
     sql<{ day: string; n: number; views: number; phones: number }[]>`select day::text, count(*)::int as n, sum(views)::int as views, count(*) filter (where phone)::int as phones from visits where day >= ${start} group by day`,
     sql<{ country: string; n: number }[]>`select country, count(*)::int as n from visits where day >= ${start} group by 1 order by n desc, 1 limit 50`,
     sql<{ country: string; region: string; n: number }[]>`select country, region, count(*)::int as n from visits where day >= ${start} and region <> '' group by 1, 2 order by n desc, 1, 2 limit 50`,
@@ -61,6 +62,10 @@ export async function stats(wanted: number): Promise<Stats> {
     sql<{ title: string; n: number }[]>`select (array_agg(title order by day desc))[1] as title, count(*)::int as n from downloads where day >= ${start} group by file order by n desc, 1 limit 50`,
     sql`select coalesce(sum(n), 0)::int as n from asked where day >= ${start}`,
     sql`select least((select min(day) from visits), (select min(day) from downloads), (select min(day) from asked))::text as day`,
+    sql<NonNullable<Stats['before']>[]>`select count(*)::int as visitors, coalesce(sum(views), 0)::int as views,
+      (select count(*)::int from downloads where day >= ${earlier} and day < ${start}) as downloads,
+      (select coalesce(sum(n), 0)::int from asked where day >= ${earlier} and day < ${start}) as requests
+      from visits where day >= ${earlier} and day < ${start}`,
   ]);
   const sum = (rows: { n: number }[]) => rows.reduce((t, r) => t + r.n, 0);
   const line = Array.from({ length: bars }, (_, i) => { const from = plus(start, i * step); return { from, to: plus(from, step - 1), n: 0 }; });
@@ -69,7 +74,7 @@ export async function stats(wanted: number): Promise<Stats> {
   return {
     days, since: first.day ?? '', line,
     visitors: sum(perDay), views: perDay.reduce((t, d) => t + d.views, 0), phones: perDay.reduce((t, d) => t + d.phones, 0),
-    downloads: sum(files), requests: asked.n,
+    downloads: sum(files), requests: asked.n, before: first.day && first.day <= earlier ? { ...before } : null,
     countries: countries.map((r) => named(countryName(r.country), r.n)),
     regions: regions.map((r) => named(regionName(r.country, r.region), r.n, countryName(r.country))),
     cities: cities.map((r) => named(r.city, r.n, countryName(r.country))),

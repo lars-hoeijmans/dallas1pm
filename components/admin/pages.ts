@@ -1,4 +1,4 @@
-import { isTodo, type Content, type SectionKey } from '@/lib/content';
+import type { Content, SectionKey } from '@/lib/content';
 import type { IconName } from './Icon';
 
 export type PageInfo = { slug: IconName; title: string; about: string; keys: SectionKey[]; at?: string };
@@ -16,19 +16,20 @@ export const sitePages: PageInfo[] = [
   { slug: 'sharing', title: 'Google & sharing', about: 'How the site looks in Google, WhatsApp and on Facebook.', keys: ['general'] },
 ];
 type Plain = { slug: IconName | ''; title: string; about: string; admin?: boolean };
-export const otherPages: (Plain & { slug: IconName })[] = [
+type Page = Plain & { slug: IconName };
+export const settingPages: Page[] = [
   { slug: 'calendars', title: 'Email & calendars', about: 'Who hears about gig requests, and the calendar the band shares.', admin: true },
   { slug: 'history', title: 'History', about: 'Every time someone publishes, the version before it is kept here.', admin: true },
   { slug: 'people', title: 'People', about: 'Everyone who can sign in here, and what they can do.', admin: true },
-  { slug: 'account', title: 'My account', about: 'Your name and password.' },
 ];
 const mainPages: Plain[] = [
-  { slug: '', title: 'Overview', about: '' },
+  { slug: '', title: 'Dashboard', about: '' },
   { slug: 'gigs', title: 'Gigs', about: 'Requests from the site, and everything that is planned.' },
   { slug: 'statistics', title: 'Statistics', about: 'Who visits the site, and what they do there.' },
+  { slug: 'account', title: 'My account', about: 'Your name and password.' },
 ];
 /** Any page of the panel by its address. The ones that edit the site are for admins. */
-export const pageOf = (slug: string): Plain | undefined => [...mainPages, ...otherPages, ...sitePages.map((p) => ({ ...p, admin: true }))].find((p) => p.slug === slug);
+export const pageOf = (slug: string): Plain | undefined => [...mainPages, ...settingPages, ...sitePages.map((p) => ({ ...p, admin: true }))].find((p) => p.slug === slug);
 
 const switches = { video: 'video', tracks: 'music', reviews: 'reviews', downloads: 'downloads' } as const;
 type Switch = keyof typeof switches;
@@ -40,21 +41,16 @@ export function changedPages(draft: Content, live: Content, dirty: SectionKey[])
   return sitePages.filter((p) => on.has(p.slug));
 }
 
-export const nameOfKey = (key: string) => (key === 'show' ? 'On/off switches' : sitePages.find((p) => p.keys.includes(key as SectionKey))?.title ?? key);
+const nameOfKey = (key: string) => (key === 'show' ? 'On/off switches' : sitePages.find((p) => p.keys.includes(key as SectionKey))?.title ?? key);
 
-/** What still has to be filled in before the site is finished, per page. */
-export function openTasks(c: Content): { slug: string; text: string }[] {
-  const tasks: { slug: string; text: string }[] = [];
-  const bio = c.bio.filter((b) => isTodo(b.text) || !b.text.trim());
-  if (bio.length) tasks.push({ slug: 'bio', text: `Write ${bio.map((b) => `“${b.tab}”`).join(', ')}` });
-  if (c.show.video && c.video.kind === 'none') tasks.push({ slug: 'video', text: 'Add a live video, or switch it off' });
-  else if (c.show.video && [c.video.title, c.video.venue].some(isTodo)) tasks.push({ slug: 'video', text: 'Give the video a title and venue' });
-  if (c.show.tracks && !c.tracks.some((t) => t.url)) tasks.push({ slug: 'music', text: 'Upload your first song, or switch music off' });
-  const quotes = c.reviews.filter((r) => [r.quote, r.name, r.from].some(isTodo)).length;
-  if (c.show.reviews && quotes) tasks.push({ slug: 'reviews', text: `Fill in ${quotes === 1 ? 'one review' : `${quotes} reviews`}, or remove ${quotes === 1 ? 'it' : 'them'}` });
-  const files = c.show.downloads ? c.downloads.groups.flatMap((g) => g.items).filter((i) => !i.file) : [];
-  if (files.length) tasks.push({ slug: 'downloads', text: `Add the file for ${files.map((f) => f.title || 'a download').join(', ')}` });
-  const lines = (['name', 'phone', 'email'] as const).filter((k) => isTodo(c.contact[k]));
-  if (lines.length) tasks.push({ slug: 'contact', text: `Fill in your contact ${lines.join(', ').replace(/, (\w+)$/, ' and $1')}` });
-  return tasks;
-}
+/** Which parts of the site a published version changed, in words. */
+export const whatChanged = (keys: string[]) => (keys.length > 7 ? 'the whole site' : keys.map(nameOfKey).join(', '));
+
+export const roleNames = { admin: 'Admin', member: 'Band member' } as const;
+
+/** The two parts of the menu that fold. */
+export const groups = { site: { title: 'Website', pages: sitePages as Page[] }, settings: { title: 'Settings', pages: settingPages } } as const;
+export type Group = keyof typeof groups;
+export const groupOf = (slug: string) => (Object.keys(groups) as Group[]).find((g) => groups[g].pages.some((p) => p.slug === slug));
+/** Remembers which parts are folded, so the server can draw the menu that way at once. */
+export const foldCookie = 'd1pm-folded';

@@ -1,9 +1,9 @@
 'use client';
 
+import Dashboard from './Dashboard';
 import Editor from './editors';
 import { Calendars, Gigs, GigsToSee } from './gigs';
 import { Account, History, People } from './manage';
-import Overview from './Overview';
 import { pageOf } from './pages';
 import Statistics from './Statistics';
 import { useAdmin } from './store';
@@ -12,7 +12,7 @@ import { useAdmin } from './store';
 export default function View({ slug }: { slug: string }) {
   const { data: { me, gigs, feed, admin } } = useAdmin();
   const page = pageOf(slug);
-  if (!slug || !page || (page.admin && !admin)) return <Overview />;
+  if (!slug || !page || (page.admin && !admin)) return <Dashboard />;
   const body = () => {
     if (slug === 'statistics') return <Statistics />;
     if (slug === 'account') return <Account key={me.name} />;
@@ -22,5 +22,6 @@ export default function View({ slug }: { slug: string }) {
     if (slug === 'people') return <People people={admin!.people} invites={admin!.invites} />;
     return <Editor slug={slug} />;
   };
-  return <><header className="head"><h1>{page.title}</h1><p>{page.about}</p></header>{body()}</>;
+  const wide = slug === 'statistics' || slug === 'gigs';
+  return <div className={wide ? '' : 'slim'}><header className="head"><div><h1>{page.title}</h1><p>{page.about}</p></div></header>{body()}</div>;
 }

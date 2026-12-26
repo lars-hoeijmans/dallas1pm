@@ -7,7 +7,7 @@ import { useContent } from '@/lib/ContentContext';
 import { STEP_TITLES, useBooking } from '@/lib/useBooking';
 import { useShow } from '@/lib/useShow';
 import { useStage } from '@/lib/useStage';
-import { calm, clamp, css } from '@/lib/util';
+import { calm, clamp, css, landing } from '@/lib/util';
 import { Paragraphs } from '../shared/Paragraphs';
 import BookingSteps, { Ticks } from '../shared/BookingSteps';
 import { FileGroup } from '../shared/Downloads';
@@ -132,7 +132,7 @@ export default function MobileSite({ active }: { active: boolean }) {
 
   const jump = (id: string) => {
     const i = sections().findIndex((s) => s.dataset.sec === id);
-    if (i >= 0) stage.travel(sections()[i].offsetTop + (id === 'bio' ? -44 : i ? 24 : 0));
+    if (i >= 0) stage.travel(sections()[i].offsetTop + landing(id, false));
   };
   const openSheet = () => { if (booking.step === 3) booking.reset(); setSheet(true); };
   const closeSheet = () => setSheet(false);

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Site from '@/components/Site';
 import { ContentProvider } from '@/lib/ContentContext';
-import { keepStill } from '@/lib/util';
+import { keepStill, landing } from '@/lib/util';
 import { visible, type Content } from '@/lib/content';
 
 /** The public site, fed by the editor it sits next to. */
@@ -19,7 +19,7 @@ export default function PreviewSite() {
     timers.current = [0, 120, 400, 900, 1600].map((ms) => window.setTimeout(() => {
       const el = [...document.querySelectorAll<HTMLElement>(`.m [data-sec="${at.current}"]`)].find((e) => e.offsetHeight);
       const sc = el?.closest('.scroll');
-      const top = at.current === 'top' ? 0 : el?.offsetTop ?? 0;
+      const top = at.current === 'top' ? 0 : (el?.offsetTop ?? 0) + landing(at.current, Boolean(el?.closest('.d')));
       if (sc && Math.abs(sc.scrollTop - top) > 2) sc.scrollTo({ top, behavior: 'instant' });
     }, ms));
   };

@@ -13,7 +13,7 @@ import { useAdmin } from './store';
 
 const when = (at: string) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 /** Dates are shown in the reader's own time zone, which the server does not know. */
-export const When = ({ at }: { at: string }) => <time dateTime={at} suppressHydrationWarning>{when(at)}</time>;
+export const When = ({ at, day }: { at: string; /** Only the day. */ day?: boolean }) => <time dateTime={at} suppressHydrationWarning>{day ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : when(at)}</time>;
 
 export function useAct() {
   const { toast, reload } = useAdmin();
@@ -54,14 +54,18 @@ export function History({ rows }: { rows: Version[] }) {
 
 const roles = { admin: 'Changes the site, plans the gigs and manages people', member: 'Sees the gigs and the statistics, and has their own account' };
 
-export function People({ people, invites }: { people: Person[]; invites: Invite[] }) {
+export function People({ people, invites, mails }: { people: Person[]; invites: Invite[]; mails: boolean }) {
   const { me, toast } = useAdmin();
   const { act, busy } = useAct();
-  const [form, setForm] = useState({ name: '', email: '', role: 'member' });
-  const [link, setLink] = useState<{ url: string; name: string; reset: boolean } | null>(null);
+  const [form, setForm] = useState({ email: '', role: 'member' });
+  const [link, setLink] = useState<{ url: string; to: string; kind: 'sent' | 'self' | 'reset'; problem: string } | null>(null);
   const [gone, setGone] = useState<Person | null>(null);
-  const share = async (path: string, body: unknown, name: string, reset: boolean) => act(async () => { const r = await api<{ path: string }>('POST', path, body); setLink({ url: location.origin + r.path, name, reset }); });
-  const text = link && (link.reset ? `Hi ${link.name}, choose a new password for the Dallas 1pm site here: ${link.url}` : `Hi ${link.name}, here is your access to the Dallas 1pm site. Choose a password and you are in: ${link.url}`);
+  const invite = (path: string, body: { email: string }) => act(async () => {
+    const r = await api<{ path: string; problem: string }>('POST', path, body);
+    setLink({ url: location.origin + r.path, to: body.email.trim().toLowerCase(), kind: r.problem ? 'self' : 'sent', problem: mails ? r.problem : '' });
+  });
+  const reset = (p: Person) => act(async () => { const r = await api<{ path: string }>('POST', `reset/${p.id}`, {}); setLink({ url: location.origin + r.path, to: p.name, kind: 'reset', problem: '' }); });
+  const text = link && (link.kind === 'reset' ? `Hi ${link.to}, choose a new password for the Dallas 1pm site here: ${link.url}` : `Hi, here is your access to the Dallas 1pm panel. Make your account with this link: ${link.url}`);
   return (
     <>
       <Card title="Who can sign in" about="You cannot change your own role, so there is always an admin left.">
@@ -70,28 +74,28 @@ export function People({ people, invites }: { people: Person[]; invites: Invite[
             <li key={p.id}>
               <div><b>{p.name}{p.id === me.id && ' (you)'}</b><span>{p.email}</span></div>
               {p.id === me.id ? <span className="role">{roleNames[p.role]}</span> : <label className="pick"><span className="hide">Role of {p.name}</span><select value={p.role} disabled={busy} onChange={(e) => act(() => api('PATCH', `people/${p.id}`, { role: e.target.value }), `${p.name} is now ${e.target.value === 'admin' ? 'an admin' : 'a band member'}.`)}><option value="member">Band member</option><option value="admin">Admin</option></select></label>}
-              {p.id !== me.id && <><button type="button" className="btn quiet" disabled={busy} onClick={() => share(`reset/${p.id}`, {}, p.name, true)}>New password</button><button type="button" className="icon" onClick={() => setGone(p)} aria-label={`Remove ${p.name}`}><Icon name="bin" /></button></>}
+              {p.id !== me.id && <><button type="button" className="btn quiet" disabled={busy} onClick={() => reset(p)}>New password</button><button type="button" className="icon" onClick={() => setGone(p)} aria-label={`Remove ${p.name}`}><Icon name="bin" /></button></>}
             </li>
           ))}
           {invites.map((v) => (
-            <li key={v.email} className="wait"><div><b>{v.name}</b><span>Invited, has not signed in yet</span></div><button type="button" className="btn quiet" disabled={busy} onClick={() => act(() => api('DELETE', 'invites', { email: v.email }), 'Invitation withdrawn.')}>Withdraw</button></li>
+            <li key={v.email} className="wait"><div><b>{v.name || v.email}</b><span>{v.over ? 'The invitation has run out' : <>Invited, has no account yet. The link works until <When at={v.at} day />.</>}</span></div><button type="button" className="btn quiet" disabled={busy} onClick={() => invite('invites', { email: v.email })}>{mails ? 'Send again' : 'New link'}</button><button type="button" className="icon" disabled={busy} onClick={() => act(() => api('DELETE', 'invites', { email: v.email }), 'Invitation withdrawn.')} aria-label={`Withdraw the invitation of ${v.name || v.email}`}><Icon name="bin" /></button></li>
           ))}
         </ul>
       </Card>
-      <Card title="Add someone" about="You get a link to send them, for example on WhatsApp. They choose their own password.">
-        <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (await share('people', form, form.name.trim(), false)) setForm({ name: '', email: '', role: 'member' }); }}>
-          <div className="two-up">
-            <div className="field"><label htmlFor="pn">Name</label><input id="pn" required maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-            <div className="field"><label htmlFor="pe">Email address</label><input id="pe" type="email" required maxLength={200} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-          </div>
+      <Card title="Add someone" about={mails ? 'They get an email from the band’s Gmail with a link. There they fill in their name and choose their own password.' : 'You get a link to send them, for example on WhatsApp. There they fill in their name and choose their own password. Connect the band’s Gmail under Email & calendars to have it mailed.'}>
+        <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (await invite('people', form)) setForm({ email: '', role: 'member' }); }}>
+          <div className="field"><label htmlFor="pe">Email address</label><input id="pe" type="email" required maxLength={200} autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
           <div className="choice tall" role="group" aria-label="Role">{(['member', 'admin'] as const).map((r) => <button key={r} type="button" aria-pressed={form.role === r} onClick={() => setForm({ ...form, role: r })}><b>{roleNames[r]}</b><small>{roles[r]}</small></button>)}</div>
-          <button className="btn red" disabled={busy}>Make the link</button>
+          <button className="btn red" disabled={busy}>{mails ? busy ? 'Sending…' : 'Send the invitation' : 'Make the link'}</button>
         </form>
       </Card>
-      <Dialog open={link !== null} onClose={() => setLink(null)} title={`Send this to ${link?.name ?? ''}`}>
-        <p>The link works once, for seven days. Only send it to {link?.name}: whoever opens it gets in.</p>
+      <Dialog open={link !== null} onClose={() => setLink(null)} title={link?.kind === 'sent' ? 'The invitation is sent' : link?.kind === 'reset' ? `Send this to ${link.to}` : 'Send this link yourself'}>
+        {link?.problem && <p className="note">The email did not go out: {link.problem}</p>}
+        {link?.kind === 'sent'
+          ? <><p><b>{link.to}</b> gets an email with a link. It works once, for seven days.</p><p className="muted from">Did nothing arrive? Let them look in spam, or send them the link yourself. Whoever opens it gets in.</p></>
+          : <p>The link works once, for seven days. Only send it to {link?.to}: whoever opens it gets in.</p>}
         <input className="copy" readOnly value={link?.url ?? ''} aria-label="Link" onFocus={(e) => e.target.select()} />
-        <div className="row end wrap"><a className="btn" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(text ?? '')}`}>Send on WhatsApp</a><button type="button" className="btn red" onClick={async () => { try { await navigator.clipboard.writeText(link!.url); toast('Link copied.'); } catch { toast('Copying did not work. Select the link and copy it yourself.', { bad: true }); } }}>Copy the link</button></div>
+        <div className="row end wrap"><a className="btn" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(text ?? '')}`}>Send on WhatsApp</a><button type="button" className={link?.kind === 'sent' ? 'btn' : 'btn red'} onClick={async () => { try { await navigator.clipboard.writeText(link!.url); toast('Link copied.'); } catch { toast('Copying did not work. Select the link and copy it yourself.', { bad: true }); } }}>Copy the link</button>{link?.kind === 'sent' && <button type="button" className="btn red" onClick={() => setLink(null)}>Done</button>}</div>
       </Dialog>
       <Dialog open={gone !== null} onClose={() => setGone(null)} title={`Remove ${gone?.name ?? ''}?`}>
         <p>They are signed out right away and can no longer get in. What they changed on the site stays. If they use the calendar link, make a new one under Email & calendars.</p>

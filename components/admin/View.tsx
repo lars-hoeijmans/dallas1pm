@@ -19,7 +19,7 @@ export default function View({ slug }: { slug: string }) {
     if (slug === 'gigs') return admin ? <Gigs rows={gigs} linked={Boolean(admin.google)} notify={admin.notify} fault={admin.fault} late={admin.late} /> : <GigsToSee rows={gigs} feed={feed} />;
     if (slug === 'calendars') return <Calendars key={admin!.notify.join()} {...admin!} feed={feed} />;
     if (slug === 'history') return <History rows={admin!.versions} />;
-    if (slug === 'people') return <People people={admin!.people} invites={admin!.invites} />;
+    if (slug === 'people') return <People people={admin!.people} invites={admin!.invites} mails={Boolean(admin!.google)} />;
     return <Editor slug={slug} />;
   };
   const wide = slug === 'statistics' || slug === 'gigs';

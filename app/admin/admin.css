@@ -207,3 +207,5 @@
 .adm .picks{display:grid;gap:10px;margin-bottom:18px}.adm .fold p{margin-bottom:12px}.adm .below.tight{margin-top:4px}.adm .row.gap{margin-top:14px}.adm .btn.after{margin-top:22px}.adm .from{margin-bottom:16px}
 @media (max-width:520px){.adm .brief li{grid-template-columns:1fr;gap:0}}
 @media (max-width:520px){.adm .gig-part>header:has(.btn+.btn){flex-wrap:wrap}.adm .gig-part>header:has(.btn+.btn) .row{width:100%}.adm .gig-part>header .btn+.btn,.adm .gig-part>header .btn:has(+.btn){flex:1 1 auto}}
+@media (max-width:520px){.adm .people li:has(.icon)>div{flex:1 1 calc(100% - 60px)}.adm .people li>.icon{order:1}.adm .people li>.pick,.adm .people li>.btn{order:2}.adm .people .wait .btn{padding-inline:0;min-height:40px}}
+.adm .dialog-in>p+.muted{margin-top:8px}

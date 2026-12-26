@@ -12,7 +12,7 @@ import { stats } from './stats';
 import { latest, versions, type Version } from './store';
 
 export type Person = { id: string; name: string; email: string; role: User['role'] };
-export type Invite = { email: string; name: string; at: string };
+export type Invite = { email: string; name: string; /** When the link stops working. */ at: string; over: boolean };
 export type PanelData = {
   me: User; content: Content; version: number;
   gigs: GigRow[]; stats: Stats; feed: string;
@@ -29,7 +29,7 @@ export async function panelData(me: User): Promise<PanelData> {
   const [{ id, content }, s, history, look, people, invites] = await Promise.all([
     latest(), gigs.settings(), versions(), found.open(),
     sql<Person[]>`select id, name, email, role from users order by created_at`,
-    sql<Invite[]>`select email, name, expires_at::text as at from links where kind = 'invite' and expires_at > now() order by expires_at`,
+    sql<Invite[]>`select email, name, expires_at::text as at, expires_at <= now() as over from links where kind = 'invite' order by expires_at`,
   ]);
   return {
     ...shared, content, version: id, gigs: rows,

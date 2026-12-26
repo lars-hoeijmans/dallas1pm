@@ -19,8 +19,9 @@ export default async function Join({ params }: { params: Promise<{ token: string
   const reset = link.kind === 'reset';
   return (
     <div className="adm">
-      <Gate title={reset ? 'Choose a new password' : `Welcome, ${link.name}`} about={reset ? undefined : link.role === 'admin' ? 'Choose a password, and you can start changing the site.' : 'Choose a password, and you can see the gigs and how the site is doing.'} action="join" button={reset ? 'Save and sign in' : 'Start'} extra={{ token }} fields={[
+      <Gate title={reset ? 'Choose a new password' : link.name ? `Welcome, ${link.name}` : 'Welcome to the band’s panel'} about={reset ? undefined : link.role === 'admin' ? 'Make your account, and you can start changing the site.' : 'Make your account, and you can see the gigs and how the site is doing.'} action="join" button={reset ? 'Save and sign in' : 'Make my account'} extra={{ token }} fields={[
         { name: 'email', label: 'You sign in with', type: 'email', auto: 'username', value: link.email, fixed: true },
+        ...(reset ? [] : [{ name: 'name', label: 'Your name', auto: 'name', value: link.name, hint: 'This is how the others see you.' }]),
         { name: 'password', label: 'Choose a password', type: 'password', auto: 'new-password', hint: 'At least 10 characters. A few random words work well.' },
       ]} />
     </div>

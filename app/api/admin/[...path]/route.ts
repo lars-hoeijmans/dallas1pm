@@ -7,6 +7,7 @@ import { db } from '@/lib/server/db';
 import { saveToFolder, signUpload } from '@/lib/server/files';
 import * as found from '@/lib/server/found';
 import * as gigs from '@/lib/server/gigs';
+import { invitation } from '@/lib/server/invitation';
 import { panelData } from '@/lib/server/panel';
 import { stats } from '@/lib/server/stats';
 import * as store from '@/lib/server/store';
@@ -25,13 +26,24 @@ const name = (v: unknown) => { const n = typeof v === 'string' ? v.trim().replac
 const role = (v: unknown): auth.Role => (v === 'admin' ? 'admin' : 'member');
 const sent = (v: unknown) => (typeof v === 'string' ? v.slice(0, 500) : '');
 
-/** A one-time link, valid for a week. Only its hash is kept. */
+/** A one-time link, valid for a week. Only its hash is kept. An invitation that ran out stays in the list for a while. */
 async function makeLink(kind: 'invite' | 'reset', p: { email: string; name: string; role: auth.Role; userId?: string }) {
   const sql = await db();
   const token = auth.newToken();
-  await sql`delete from links where email = ${p.email} or expires_at < now()`;
+  await sql`delete from links where email = ${p.email} or expires_at < now() - case kind when 'invite' then interval '60 days' else interval '0' end`;
   await sql`insert into links (token, kind, user_id, email, name, role, expires_at) values (${auth.hashToken(token)}, ${kind}, ${p.userId ?? null}, ${p.email}, ${p.name}, ${p.role}, now() + interval '7 days')`;
   return { path: `/admin/join/${token}` };
+}
+
+/** Makes the link and mails it. If the mail does not go out, the admin can still pass the link on. */
+async function invite(to: string, as: auth.Role, by: User, request: Request) {
+  await auth.throttle(`invite:${by.id}`, 40, 60);
+  const { path } = await makeLink('invite', { email: to, name: '', role: as });
+  const panel = request.headers.get('origin') ?? `https://${request.headers.get('host')}`;
+  try { await gigs.send({ to: [to], ...invitation({ by: by.name, role: as, link: panel + path, panel: `${panel}/admin` }) }); return { path, problem: '' }; } catch (e) {
+    if (!(e instanceof Refused)) throw e;
+    return { path, problem: e.message };
+  }
 }
 
 /** Runs a change to the people list, and undoes it if nobody would be left in charge. */
@@ -88,9 +100,11 @@ const actions: Record<string, Action> = {
     await auth.throttle(`join:${await auth.callerIp()}`, 20, 15);
     const token = auth.hashToken(sent(input.token));
     const sql = await db();
-    const [seen] = await sql`select email from links where token = ${token} and expires_at > now()`;
+    const [seen] = await sql`select kind, email, name from links where token = ${token} and expires_at > now()`;
     if (!seen) throw new Refused(410, 'This link has expired or was already used. Ask for a new one.');
     auth.goodPassword(input.password, seen.email);
+    // Whoever is new says what they are called. Older invitations already have a name.
+    const called = seen.kind === 'invite' ? name(input.name || seen.name) : '';
     const hash = await auth.hashPassword(input.password);
     const id = await sql.begin(async (tx) => {
       const [link] = await tx`delete from links where token = ${token} and expires_at > now() returning *`;
@@ -100,7 +114,7 @@ const actions: Record<string, Action> = {
         await tx`delete from sessions where user_id = ${link.user_id}`;
         return link.user_id as string;
       }
-      const [row] = await tx`insert into users (email, name, role, password) values (${link.email}, ${link.name}, ${link.role}, ${hash}) on conflict (email) do nothing returning id`;
+      const [row] = await tx`insert into users (email, name, role, password) values (${link.email}, ${called}, ${link.role}, ${hash}) on conflict (email) do nothing returning id`;
       if (!row) throw new Refused(409, 'There is already an account with this email address.');
       return row.id as string;
     });
@@ -156,11 +170,17 @@ const actions: Record<string, Action> = {
   'DELETE skip': { who: 'admin', run: ({ input }) => found.skip(String(input.id), false) },
   'POST found': { who: 'admin', run: ({ input }) => found.addAll(input.ids, input.later === true) },
 
-  'POST people': { who: 'admin', async run({ input }) {
-    const p = { email: email(input.email), name: name(input.name), role: role(input.role) };
+  'POST people': { who: 'admin', async run({ input, user, request }) {
+    const to = email(input.email);
     const sql = await db();
-    if ((await sql`select 1 from users where email = ${p.email}`).length) throw new Refused(409, 'That person already has an account.');
-    return makeLink('invite', p);
+    if ((await sql`select 1 from users where email = ${to}`).length) throw new Refused(409, 'That person already has an account.');
+    return invite(to, role(input.role), user, request);
+  } },
+  'POST invites': { who: 'admin', async run({ input, user, request }) {
+    const sql = await db();
+    const [old] = await sql`select email, role from links where kind = 'invite' and email = ${email(input.email)}`;
+    if (!old) throw new Refused(404, 'That invitation is no longer there.');
+    return invite(old.email, old.role, user, request);
   } },
   'POST reset': { who: 'admin', async run({ arg }) {
     const sql = await db();

@@ -30,7 +30,8 @@ Without a database the site shows the content in `lib/content.ts` and the panel 
 4. In Settings, Domains, add an address for the panel: `<name>-admin.vercel.app` or `admin.<your domain>`.
    Both open the panel by themselves; for any other name, set `ADMIN_HOST`.
 5. Redeploy, open the panel and make the first account with the code. After that the setup page is closed.
-6. Under People, make a link for everyone who should get in.
+6. Under People, add everyone who should get in by email address. With the band's Gmail connected (see below) they get
+   the link by email; without it, the panel shows the link to pass on.
 
 ### Free limits
 
@@ -43,6 +44,8 @@ Photos are kept by Vercel's CDN and hardly count.
 
 - Passwords are stored as scrypt hashes, sessions and links as SHA-256 hashes. Sessions last 30 days.
 - After 8 wrong passwords, that address has to wait 15 minutes.
+- Whoever is invited gets a link that works once, for seven days. There they fill in their name and choose a password.
+  No password is ever sent.
 - Admins change the site, plan gigs and manage people. Band members see the gigs and the statistics, and
   manage their own account. Nobody can change their own role, so there is always an admin left.
 - The panel loads everything once (`lib/server/panel.ts`) and draws its own pages, so moving around does not

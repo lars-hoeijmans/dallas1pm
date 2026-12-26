@@ -125,7 +125,7 @@ export default function MobileSite({ active }: { active: boolean }) {
     const cards = Array.from(rail.children) as HTMLElement[];
     const f = rail.scrollLeft / Math.max(1, (cards[1]?.offsetLeft ?? 0) - cards[0].offsetLeft);
     const at = rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 4 ? cards.length - 1 : Math.round(f);
-    cards.forEach((c, i) => { c.querySelector('img')!.style.transform = `translate3d(${(clamp(i - f, -1, 1) * -7).toFixed(2)}%,0,0)`; });
+    cards.forEach((c, i) => { c.querySelector('img')!.style.transform = `translate3d(${(clamp(i - f, -1, 1) * -7).toFixed(2)}%,0,0)`; c.classList.toggle('on', i === at); });
     q('[data-ticks]').childNodes.forEach((t, i) => (t as HTMLElement).classList.toggle('on', i <= at));
   };
   useEffect(() => { if (active) paintRail(); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps

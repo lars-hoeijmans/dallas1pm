@@ -34,6 +34,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
   const header = useRef<HeaderHandle>(null);
   const [bioTab, setBio] = useState(0);
   const [dlTab, setDl] = useState(0);
+  const [member, setMember] = useState(0);
   const booking = useBooking();
   const { hero, bio, members, contact, general, downloads } = content;
   const { av, video, tracks, reviews, groups } = visible(content);
@@ -151,12 +152,12 @@ export default function DesktopSite({ active }: { active: boolean }) {
           <section data-sec="bio"><div className="wrap">
             <Head title="Band bio"><Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} /></Head>
             <Panes value={bioTab} className="lead cols">{bio.map((b) => ({ node: <Paragraphs text={b.text} /> }))}</Panes>
-            {members.length > 0 && <div className="acc" data-rise >
-              {members.map((m) => (
-                <div key={m.id} className="am">
-                  <Image src={m.photo.url} alt={m.alt || m.name} width={460} height={575} sizes="240px" />
+            {members.length > 0 && <div className={`acc ${members.length > 6 ? 'many' : ''}`} data-rise role="group" aria-label="Line-up" style={css({ '--n': members.length })}>
+              {members.map((m, i) => (
+                <button key={m.id} type="button" className={`am ${member === i ? 'on' : ''}`} onPointerEnter={() => setMember(i)} onFocus={() => setMember(i)} onClick={() => setMember(i)}>
+                  <Image src={m.photo.url} alt={m.alt || m.name} width={460} height={575} sizes="340px" />
                   <div><span className="nm">{m.name}</span><span className="rd">{m.role}</span></div>
-                </div>
+                </button>
               ))}
             </div>}
           </div></section>

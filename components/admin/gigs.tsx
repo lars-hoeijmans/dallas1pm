@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { dayInWords, emptyGig, isEmail, monthOf, titleOf, today, type Gig, type GigRow, type Status } from '@/lib/gigs';
+import { dayInWords, emptyGig, isEmail, monthOf, titleOf, today, type Found, type Gig, type GigRow, type Status } from '@/lib/gigs';
 import { api } from './api';
 import { Dialog } from './Dialog';
 import { Card, Text } from './fields';
+import { Finds, Looking, useLook } from './finds';
 import { Go } from './Go';
 import { Icon } from './Icon';
 import { useAct, When } from './manage';
@@ -48,12 +49,12 @@ export function Troubles({ fault, late }: { fault: string; late: string }) {
 }
 
 /** The window a gig opens in. Admins change it there, band members read it. */
-export function GigWindow({ open, onClose }: { open: GigRow | 'add' | null; onClose: () => void }) {
+export function GigWindow({ open, found, onClose }: { open: GigRow | 'add' | null; /** Adds this one, which was found in a calendar. */ found?: Found; onClose: () => void }) {
   const { data: { gigs, admin } } = useAdmin();
   const row = open === 'add' ? null : open;
   return (
-    <Dialog open={open !== null} onClose={onClose} wide={Boolean(admin)} title={row ? titleOf(row.gig) : 'Add a gig'}>
-      {open && (admin ? <Form row={row} rows={gigs} linked={Boolean(admin.google)} onDone={onClose} /> : row && <Facts row={row} />)}
+    <Dialog open={open !== null} onClose={onClose} wide={Boolean(admin)} title={row ? titleOf(row.gig) : found ? 'Add this gig' : 'Add a gig'}>
+      {open && (admin ? <Form row={row} found={found} rows={gigs} linked={Boolean(admin.google)} onDone={onClose} /> : row && <Facts row={row} />)}
     </Dialog>
   );
 }
@@ -69,6 +70,9 @@ function Facts({ row: { gig: g, status } }: { row: GigRow }) {
 export function Gigs({ rows, linked, notify, fault, late }: { rows: GigRow[]; linked: boolean; notify: string[]; fault: string; late: string }) {
   const [open, setOpen] = useState<GigRow | 'add' | null>(null);
   const [old, setOld] = useState(false);
+  const { data: { admin } } = useAdmin();
+  const { look, busy } = useLook();
+  const looks = admin && !admin.script && admin.look.watch.length > 0;
   const { fresh, coming, past } = sorted(rows);
   const show = (list: GigRow[]) => <ul className="gigs">{list.map((r) => <Row key={r.id} row={r} onOpen={() => setOpen(r)} />)}</ul>;
   return (
@@ -76,7 +80,8 @@ export function Gigs({ rows, linked, notify, fault, late }: { rows: GigRow[]; li
       <Troubles fault={fault} late={late} />
       {(!linked || !notify.length) && <Go href="/admin/calendars" className="alert calm"><Icon name="calendars" /><span><b>{linked ? 'Nobody gets an email about new requests yet' : 'Emails and the shared calendar are not set up yet'}</b>{linked ? 'Choose who hears about them.' : 'Connect the band’s Gmail to switch them on.'}</span><Icon name="next" /></Go>}
       <section className="gig-part"><h2>New requests</h2>{fresh.length ? show(fresh) : <p className="muted">Nothing new. Requests from the site show up here.</p>}</section>
-      <section className="gig-part"><header><h2>Coming up</h2><button type="button" className="btn" onClick={() => setOpen('add')}><Icon name="plus" size={20} />Add a gig</button></header>{coming.length ? show(coming) : <p className="muted">No gigs planned yet. Got one by phone or email? Add it here too.</p>}</section>
+      <Finds />
+      <section className="gig-part"><header><h2>Coming up</h2><div className="row wrap">{linked && (looks ? <button type="button" className="btn quiet" disabled={busy} onClick={look}>{busy ? 'Looking…' : 'Look in calendar'}</button> : <Go href="/admin/calendars" className="btn quiet">Find in calendar</Go>)}<button type="button" className="btn" onClick={() => setOpen('add')}><Icon name="plus" size={20} />Add a gig</button></div></header>{coming.length ? show(coming) : <p className="muted">No gigs planned yet. Got one by phone or email? Add it here too.</p>}</section>
       {past.length > 0 && <section className="gig-part"><header><h2>Played or not happening</h2><button type="button" className="btn quiet" aria-expanded={old} onClick={() => setOld(!old)}>{old ? 'Hide' : `Show ${past.length}`}</button></header>{old && show(past)}</section>}
       <GigWindow open={open} onClose={() => setOpen(null)} />
     </>
@@ -108,10 +113,10 @@ export function GigsToSee({ rows, feed }: { rows: GigRow[]; feed: string }) {
   );
 }
 
-function Form({ row, rows, linked, onDone }: { row: GigRow | null; rows: GigRow[]; linked: boolean; onDone: () => void }) {
+function Form({ row, found, rows, linked, onDone }: { row: GigRow | null; found?: Found; rows: GigRow[]; linked: boolean; onDone: () => void }) {
   const { act, busy } = useAct();
   const { toast, reload } = useAdmin();
-  const [g, setG] = useState<Gig>(row?.gig ?? emptyGig);
+  const [g, setG] = useState<Gig>(row?.gig ?? found?.gig ?? emptyGig);
   const [status, setStatus] = useState<Status>(row?.status ?? 'confirmed');
   const [sure, setSure] = useState(false);
   const set = (k: keyof Gig) => (v: string) => setG((old) => ({ ...old, [k]: v }));
@@ -128,7 +133,7 @@ function Form({ row, rows, linked, onDone }: { row: GigRow | null; rows: GigRow[
   // The calendar follows in the background. A little later the list tells if that went wrong.
   const tell = (saved: string) => { toast(saved); if (linked) setTimeout(reload, 6000); };
   const save = () => act(async () => {
-    await api(row ? 'PATCH' : 'POST', row ? `gigs/${row.id}` : 'gigs', { gig: g, status, later: true });
+    await api(row ? 'PATCH' : 'POST', row ? `gigs/${row.id}` : 'gigs', { gig: g, status, later: true, event: found?.id });
     tell(row ? 'Saved.' : 'Gig added.');
     onDone();
   });
@@ -137,6 +142,8 @@ function Form({ row, rows, linked, onDone }: { row: GigRow | null; rows: GigRow[
   return (
     <form onSubmit={(e) => { e.preventDefault(); save(); }}>
       {row?.status === 'new' && <p className="muted">Asked by {g.name}, <When at={row.at} /></p>}
+      {found && <p className="muted from">“{found.title}” in {found.calendar}. Check if this is right.</p>}
+      {found && found.days > 1 && <p className="note">In the calendar this takes {found.days} days. Fill in the day you play: only that one is closed on the site.</p>}
       {g.email && <div className="row wrap contact">
         <a className="btn" href={`mailto:${encodeURIComponent(g.email)}?subject=${encodeURIComponent(`Dallas 1pm${g.day ? `, ${dayInWords(g.day)}` : ''}`)}&body=${encodeURIComponent(`Hi ${g.name},\n\n`)}`}><Icon name="contact" size={20} />Write to {g.name.split(' ')[0] || 'them'}</a>
         {g.phone && <a className="btn" href={`tel:${g.phone.replace(/[^\d+]/g, '')}`}><Icon name="phone" size={20} />{g.phone}</a>}
@@ -149,7 +156,7 @@ function Form({ row, rows, linked, onDone }: { row: GigRow | null; rows: GigRow[
       <div className="two-up"><Text label="Venue or event" value={g.venue} max={120} onChange={set('venue')} /><Text label="City" value={g.city} max={80} onChange={set('city')} /></div>
       <Text label="For the band" value={g.notes} max={1500} rows={3} onChange={set('notes')} hint="Goes along in the calendar: arrival, parking, set times." />
       <Text label="Private note" value={g.own} max={1500} rows={2} onChange={set('own')} hint="Only here in the panel: the fee, what was agreed." />
-      <details className="fold" open={!row}><summary>Contact and kind of event</summary>
+      <details className="fold" open={!row && !found}><summary>Contact and kind of event</summary>
         <div className="two-up"><Text label="Contact name" value={g.name} max={100} onChange={set('name')} /><Text label="Kind of event" value={g.kind} max={40} onChange={set('kind')} /></div>
         <div className="two-up"><Text label="Email address" type="email" value={g.email} max={200} onChange={set('email')} /><Text label="Phone number" type="tel" value={g.phone} max={40} onChange={set('phone')} /></div>
       </details>
@@ -207,6 +214,7 @@ export function Calendars({ notify, google, script, feed, fault, late }: { notif
             </form>
           </> : <p className="muted">Reload this page to get the script.</p>}
         </Card>}
+      {google && <Looking email={google.email} script={script} copy={copy} />}
       <Card title="Who hears about new requests?" about="They get an email as soon as someone asks for a gig on the site. Replying to it writes back to that person.">
         <form className="stack" onSubmit={(e) => { e.preventDefault(); act(() => api('PUT', 'notify', { notify: split(who) }), 'Saved.'); }}>
           <div><Text label="Email addresses" value={who} max={2000} rows={2} example={google?.email || me.email} onChange={setWho} hint="One per line." />{wrong.length > 0 && <small className="wrong">This does not look right: {wrong.join(', ')}</small>}</div>

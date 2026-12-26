@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { placeOf, titleOf, type Gig } from '../gigs';
 
 // iCalendar (RFC 5545), which Google, Apple and Outlook all read.
-export type Entry = { id: string; gig: Gig };
+export type Entry = { id: string; gig: Gig; /** The event in a calendar it was made from, or empty. */ event?: string };
 
 const ZONE = ['BEGIN:VTIMEZONE', 'TZID:Europe/Amsterdam', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT', 'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD', 'END:VTIMEZONE'];
 const safe = (s: string) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
@@ -38,10 +38,10 @@ function words(gig: Gig) {
 }
 
 /** One gig for the shared Google calendar. The mark changes when anything in it does. */
-export function forGoogle({ id, gig }: Entry) {
+export function forGoogle({ id, gig, event = '' }: Entry) {
   const s = span(gig);
   const e = { id, ...words(gig), day: gig.day, start: s?.start.join(' ') ?? '', end: s?.end.join(' ') ?? '' };
-  return { ...e, mark: createHash('sha256').update(JSON.stringify(e)).digest('base64url').slice(0, 22) };
+  return { ...e, event, mark: createHash('sha256').update(JSON.stringify(e)).digest('base64url').slice(0, 22) };
 }
 
 function event({ id, gig }: Entry) {

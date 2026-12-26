@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { api } from './api';
 import { Go } from './Go';
 import { Icon } from './Icon';
 import { changedPages, pageOf, sitePages } from './pages';
@@ -84,6 +85,14 @@ export default function Shell({ folded }: { folded: string[] }) {
     document.title = `${slug && title ? `${title} · ` : ''}Dallas 1pm admin`;
     reload(15_000);
   }, [slug, reload]);
+  // Looks for new shows in the calendars every now and then. If it fails, the calendars page tells.
+  const looking = useRef(false);
+  useEffect(() => {
+    const a = data.admin;
+    if (!a?.google || a.script || !a.look.watch.length || looking.current || Date.now() - Date.parse(a.look.at || '1970-01-01') < 15 * 60_000) return;
+    looking.current = true;
+    api('POST', 'look').catch(() => {}).then(() => reload()).finally(() => { looking.current = false; });
+  }, [data, reload]);
   // The preview starts early, once the panel itself is up, so it is there when an editor opens.
   const [warm, setWarm] = useState(false);
   useEffect(() => { if (!admin) return; const t = setTimeout(() => setWarm(true), 1200); return () => clearTimeout(t); }, [admin]);

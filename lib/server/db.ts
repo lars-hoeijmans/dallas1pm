@@ -63,6 +63,10 @@ const tables = `
     created_at timestamptz not null default now()
   );
   alter table bookings add column if not exists status text not null default 'new';
+  -- The calendar event a gig was made from, and the events someone said are not a gig.
+  alter table bookings add column if not exists event text not null default '';
+  create unique index if not exists bookings_event on bookings (event) where event <> '';
+  create table if not exists not_gigs (event text primary key);
   create table if not exists settings (key text primary key, value jsonb not null);
   -- Roles used to be called owner and editor.
   do $$ declare t text; begin
@@ -85,7 +89,7 @@ const tables = `
   create table if not exists asked (day date primary key, n int not null);
 `;
 /** Goes up when the tables above change. */
-const VERSION = 2;
+const VERSION = 3;
 
 /** One quick look, so a server that just woke up does not go through all the tables. */
 const made = (sql: postgres.Sql) => sql`select 1 from settings where key = 'tables' and value = ${VERSION}`.then((r) => r.length > 0, () => false);

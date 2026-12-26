@@ -69,4 +69,10 @@ domain you own. An admin connects it in the panel under Email & calendars: they 
 (`lib/server/google-script.ts`) into Google Apps Script and give the panel the link of that web app. The script answers
 only to the key inside it. Nothing has to be set in Vercel. Without it, requests are still kept in the panel.
 
-After changing the script, raise `scriptVersion`; the panel then asks for the newer one on connecting.
+After changing the script, raise `scriptVersion`; the panel then asks for the newer one, and until it is there the old
+one keeps sending mail and filling the calendar.
+
+Shows that are in a Google calendar but not in the panel are found by `lib/server/found.ts`. An admin chooses the
+calendars. The panel then looks when it is opened (at most every fifteen minutes) and asks about each event whether it
+is a gig; nothing is added without an answer. Repeating events are left out. An event in the band's own calendar is
+taken over when it becomes a gig, so it is never in there twice.

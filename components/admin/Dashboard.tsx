@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { dayInWords, titleOf, today, type GigRow } from '@/lib/gigs';
 import { Card } from './fields';
+import { Finds } from './finds';
 import { GigWindow, Row, sorted, Troubles } from './gigs';
 import { Go } from './Go';
 import { Icon, type IconName } from './Icon';
@@ -46,6 +47,7 @@ export default function Dashboard() {
       <div className="board">
         <div>
           {fresh.length > 0 && <Card title="New requests" about={admin ? undefined : 'An admin answers these.'} side={<All href="/admin/gigs">All gigs</All>}>{list(fresh.slice(0, 3))}</Card>}
+          {admin && <Finds short />}
           <Card title="Coming up" side={fresh.length ? undefined : <All href="/admin/gigs">All gigs</All>}>{coming.length ? list(coming.slice(0, 4)) : <p className="muted">No gigs planned yet.{admin && ' Got one by phone or email? Add it here too.'}</p>}</Card>
         </div>
         <div>

@@ -17,7 +17,7 @@ type Settings = {
   /** The gigs the calendar was last given. */
   synced: string;
 };
-type Row = { id: string; data: unknown; status: Status; unread: boolean; at: string };
+type Row = { id: string; data: unknown; status: Status; unread: boolean; at: string; event: string };
 
 export async function settings(): Promise<Settings> {
   const sql = await db();
@@ -50,8 +50,8 @@ export async function taken(): Promise<string[]> {
 
 const confirmed = async (): Promise<Entry[]> => {
   const sql = await db();
-  const rows = await sql<Row[]>`select id, data from bookings where status = 'confirmed' order by id`;
-  return rows.map((r) => ({ id: r.id, gig: readGig(r.data) })).filter((e) => e.gig.day);
+  const rows = await sql<Row[]>`select id, data, event from bookings where status = 'confirmed' order by id`;
+  return rows.map((r) => ({ id: r.id, gig: readGig(r.data), event: r.event })).filter((e) => e.gig.day);
 };
 
 /**
@@ -82,7 +82,7 @@ export async function sync(force = false): Promise<{ calendar?: boolean; problem
 }
 
 /** Google can take seconds, so the panel does not wait for it. If it fails, the panel says so afterwards. */
-async function soon(later: boolean): Promise<{ calendar?: boolean; problem?: string }> {
+export async function soon(later: boolean): Promise<{ calendar?: boolean; problem?: string }> {
   if (!later) return sync();
   after(() => sync().catch((e) => console.error('Calendar not updated', e)));
   return {};
@@ -104,14 +104,26 @@ export async function scriptKey() {
 }
 export async function connect(input: unknown, panel: string) {
   const url = scriptUrl(input);
-  const { email = '', calendar = '' } = await ask(url, await scriptKey(), 'hello');
+  const { email = '', calendar = '', version } = await ask(url, await scriptKey(), 'hello');
   // Until someone chooses otherwise, that Gmail is also where new requests are announced.
   const { notify } = await settings();
-  await change({ google: { url, email, calendar }, panel, notify: notify.length || !email ? notify : [email], fault: '', late: '', synced: '' });
+  await change({ google: { url, email, calendar, version }, panel, notify: notify.length || !email ? notify : [email], fault: '', late: '', synced: '' });
   return { email, ...(await sync(true)) };
 }
+/** After the script was replaced by a newer one, at the same address. */
+export async function renew() {
+  const { google, key } = await settings();
+  if (!google) throw new Refused(400, 'The band’s Gmail is not connected.');
+  const { email = google.email, calendar = google.calendar, version } = await ask(google.url, key, 'hello');
+  await change({ google: { ...google, email, calendar, version } });
+  return sync(true);
+}
 /** The next connection gets a new key, so the old script is of no use to anyone. */
-export const disconnect = () => change({ google: null, key: '', fault: '', late: '', synced: '' });
+export async function disconnect() {
+  await change({ google: null, key: '', fault: '', late: '', synced: '' });
+  const sql = await db();
+  await sql`delete from settings where key = 'found'`;
+}
 
 const statuses = ['new', 'talks', 'confirmed', 'off'];
 export async function save(id: string | null, input: Record<string, unknown>, later = false) {
@@ -120,17 +132,21 @@ export async function save(id: string | null, input: Record<string, unknown>, la
   if (!statuses.includes(status)) throw new Refused(400, 'Choose how far along this gig is.');
   if (!gig.venue && !gig.city && !gig.name) throw new Refused(400, 'Fill in a venue, a city or a name.');
   if (status === 'confirmed' && !gig.day) throw new Refused(400, 'A confirmed gig needs a date.');
+  const event = !id && typeof input.event === 'string' ? input.event.slice(0, 1000) : '';
   const sql = await db();
   const [row] = id
     ? await sql`update bookings set data = ${sql.json(gig)}, status = ${status}, unread = false where id = ${id} returning id`
-    : await sql`insert into bookings (data, status, unread) values (${sql.json(gig)}, ${status}, false) returning id`;
-  if (!row) throw new Refused(404, 'That gig is no longer there.');
+    : await sql`insert into bookings (data, status, unread, event) values (${sql.json(gig)}, ${status}, false, ${event}) on conflict (event) where event <> '' do nothing returning id`;
+  if (!row) throw id ? new Refused(404, 'That gig is no longer there.') : new Refused(409, 'That one was already added.');
   revalidatePath('/');
   return { id: row.id as string, ...(await soon(later)) };
 }
 export async function remove(id: string, later = false) {
   const sql = await db();
-  if (!(await sql`delete from bookings where id = ${id} returning id`).length) throw new Refused(404, 'That gig is no longer there.');
+  const [row] = await sql`delete from bookings where id = ${id} returning event`;
+  if (!row) throw new Refused(404, 'That gig is no longer there.');
+  // Deleted for good, so the panel does not come back with it from the calendar.
+  if (row.event) await sql`insert into not_gigs values (${row.event}) on conflict do nothing`;
   revalidatePath('/');
   return soon(later);
 }

@@ -5,6 +5,7 @@ import * as auth from '@/lib/server/auth';
 import { Refused, type User } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
 import { saveToFolder, signUpload } from '@/lib/server/files';
+import * as found from '@/lib/server/found';
 import * as gigs from '@/lib/server/gigs';
 import { panelData } from '@/lib/server/panel';
 import { stats } from '@/lib/server/stats';
@@ -145,6 +146,15 @@ const actions: Record<string, Action> = {
   // The key in the script can send mail from the band's account, so only admins get to see it.
   'POST google': { who: 'admin', run: ({ input, request }) => gigs.connect(input.url, request.headers.get('origin') ?? '') },
   'DELETE google': { who: 'admin', run: () => gigs.disconnect() },
+  'POST renew': { who: 'admin', run: () => gigs.renew() },
+
+  // Shows that are in a calendar already, but not in here.
+  'GET calendars': { who: 'admin', run: () => found.calendars() },
+  'PUT watch': { who: 'admin', run: ({ input }) => found.watch(input.calendars) },
+  'POST look': { who: 'admin', run: () => found.look() },
+  'POST skip': { who: 'admin', run: ({ input }) => found.skip(String(input.id), true) },
+  'DELETE skip': { who: 'admin', run: ({ input }) => found.skip(String(input.id), false) },
+  'POST found': { who: 'admin', run: ({ input }) => found.addAll(input.ids, input.later === true) },
 
   'POST people': { who: 'admin', async run({ input }) {
     const p = { email: email(input.email), name: name(input.name), role: role(input.role) };

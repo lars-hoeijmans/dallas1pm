@@ -9,6 +9,18 @@ export type Gig = {
   /** Stays in the panel. */
   own: string;
 };
+/** An event in a calendar of the band that is not in here yet. */
+export type Found = {
+  id: string;
+  /** The name of the calendar it is in. */
+  calendar: string; title: string;
+  /** What it would be as a gig: the best guess, to be corrected. */
+  gig: Gig;
+  /** How many days it takes. */
+  days: number;
+  /** It looks like a gig. The others are only shown on request. */
+  likely: boolean;
+};
 export type GigRow = { id: string; gig: Gig; status: Status; unread: boolean; at: string };
 
 const limits: Record<keyof Gig, number> = { day: 10, start: 5, end: 5, venue: 120, city: 80, kind: 40, name: 100, email: 200, phone: 40, notes: 1500, own: 1500 };

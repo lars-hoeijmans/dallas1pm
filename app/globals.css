@@ -17,7 +17,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m [data-sec=av]{overflow-x:clip}
 .m .scroll::-webkit-scrollbar,.m .rail::-webkit-scrollbar{display:none}
 .m .scroll.back{transform:scale(.93) translateY(14px);opacity:.45}
-.m h2{margin:0;font:700 76px/.8 var(--font-display),serif;letter-spacing:-.01em;color:#f1f2f3}
+.m h2{margin:0;font:700 76px/.95 var(--font-title),serif;letter-spacing:-.015em;color:#f1f2f3}
 .m section{padding:92px 20px 0;position:relative}
 .m .mt{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .m .smk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .9s}.m .smk.back{z-index:0}.m [data-sec=booking] .smk.back{z-index:-1}.m .smk.front{z-index:3}.m .smk.wipe{z-index:28;opacity:1;visibility:hidden;transition:none}
@@ -165,7 +165,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .d.m{max-width:none;min-width:0}
 .m.d .wrap{max-width:1200px;margin:0 auto;padding:0 40px}
 .m.d section{padding:128px 0 0}
-.m.d h2{text-wrap:balance;font-size:clamp(52px,4.5vw,66px);line-height:.92}
+.m.d h2{text-wrap:balance;font-size:clamp(52px,4.7vw,68px)}
 .m.d .ln{display:inline-block;overflow:hidden;padding:.12em .06em .2em 0;margin:-.12em -.06em -.2em 0;vertical-align:top}.m.d .ln>span{display:inline-block}
 .m.d .btn{height:48px;font-size:18px;padding:0 26px}.m.d .btn .mt{transition:filter .2s}.m.d .btn:hover .mt{filter:brightness(1.12)}
 /* nav */
@@ -260,9 +260,10 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 /* ---------- forged type ---------- */
 .m h2,.m.d .ln>span{--steel:linear-gradient(180deg,#fff 22%,#dde1e5 48%,#a7aeb5 80%)}
 .m:not(.d) h2,.m.d .ln>span{color:#e6eaed;background:var(--steel);background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
-.m:not(.d) h2,.m .hot{text-wrap:balance;font-size:clamp(42px,12.4vw,52px);padding:.12em .06em .2em 0;margin:-.12em 0 -.2em}
-.m:not(.d) [data-sec=booking] h2{line-height:.95}
-.m .hot{position:absolute;left:0;top:0;margin:0!important;opacity:0;will-change:opacity;pointer-events:none;font-weight:700;font-family:var(--font-display),serif;line-height:.8;letter-spacing:-.01em;color:#ff8148;text-shadow:0 0 22px rgba(255,60,24,.8)}
+.m:not(.d) h2,.m .hot{text-wrap:balance;font-size:clamp(42px,12.6vw,52px);padding:.12em .06em .2em 0;margin:-.12em 0 -.2em}
+/* Each line of a longer title gets the whole shine, as on a computer */
+.m:not(.d) h2{background-size:100% .95em;background-position:0 .14em;background-origin:content-box;background-repeat:repeat-y}
+.m .hot{position:absolute;left:0;top:0;margin:0!important;opacity:0;will-change:opacity;pointer-events:none;font-weight:700;font-family:var(--font-title),serif;line-height:.95;letter-spacing:-.015em;color:#ff8148;text-shadow:0 0 22px rgba(255,60,24,.8)}
 .m:not(.d) section[data-sec=bio]{padding-top:36px}
 .m.d .ln>span{padding:.14em .07em .24em .03em;margin:-.14em -.07em -.24em -.03em}
 .m .rule{position:relative;height:10px;margin-top:18px;background:linear-gradient(90deg,#8b939b,rgba(125,133,141,.3) 45%,transparent) 20px 4.5px/100% 1px no-repeat}
@@ -272,9 +273,9 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .para{margin:0;text-wrap:pretty;white-space:pre-line}.m .para+.para{margin-top:.6em}
 .m .lead{font-size:17px;line-height:1.62;color:#ced1d5}
 .m.d .cols>*{columns:2;column-gap:56px}.m.d .cols .para{break-inside:avoid}.m.d .cols{margin-top:32px}
-.m.d .head{display:flex;align-items:flex-end;justify-content:space-between;gap:48px}.m.d .head .seg{flex:0 0 340px}
+.m.d .head{display:flex;align-items:flex-end;justify-content:space-between;gap:48px}.m.d .head .seg{flex:0 0 340px;margin-bottom:9px}
 .m .rd{font-size:15px;line-height:1.4;color:#b4b8bd}
-.m .nm{display:block;font:600 32px/1 var(--font-display),serif;color:#f4f6f8}
+.m .nm{display:block;font:700 32px/1 var(--font-title),serif;letter-spacing:-.015em;color:#f4f6f8}
 .m .quote{height:100%;display:flex;flex-direction:column}.m .quote p{margin:16px 0 20px;flex:1;font:italic 500 24px/1.28 var(--font-read),serif}
 /* ---------- forged parts ---------- */
 /* A chrome rim around anything with the two cut corners. --k is the size of the cut. */
@@ -333,3 +334,13 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 
 /* the preview in the panel: nothing keeps moving */
 html.still .m *,html.still .m *::before,html.still .m *::after{animation-iteration-count:1!important;animation-duration:.01s!important;animation-delay:0s!important}
+/* The hint that there is more below the hero */
+.m .cue{display:flex;align-items:center;justify-content:center;gap:10px;height:44px;font:600 17px/1 var(--font-cond),sans-serif;letter-spacing:.02em;color:#e3e6e9;text-shadow:0 1px 4px #000}
+.m .cue path{stroke:#e3e6e9;animation:cue 1.9s ease-in-out infinite}.m .cue path+path{stroke:#ff3a42;animation-delay:.18s}
+@keyframes cue{0%,100%{transform:translateY(-1.5px);opacity:.45}45%{transform:translateY(2.5px);opacity:1}}
+.m [data-in="2"]{animation:enter-up .8s .5s var(--ease) backwards}
+.m:not(.d) .cue{width:100%;margin-top:6px}
+.m:not(.d) .hfoot{bottom:max(8px,env(safe-area-inset-bottom))}
+.m.d .cue{position:absolute;z-index:4;left:50%;bottom:22px;width:160px;margin-left:-80px;transition:color .18s}.m.d .cue:hover{color:#fff}
+.m .rest .cue path{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.m .cue path{animation:none}}

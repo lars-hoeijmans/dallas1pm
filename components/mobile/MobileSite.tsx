@@ -12,7 +12,7 @@ import { Paragraphs } from '../shared/Paragraphs';
 import BookingSteps, { Ticks } from '../shared/BookingSteps';
 import { FileGroup } from '../shared/Downloads';
 import { ContactLines } from '../shared/ContactLines';
-import { ArrowIcon, Embers, PlayIcon } from '../shared/Icons';
+import { ArrowIcon, Cue, Embers, PlayIcon } from '../shared/Icons';
 import Ground, { Rule } from '../shared/Ground';
 import { MetalButton, Plate } from '../shared/Metal';
 import Player from '../shared/Player';
@@ -26,6 +26,9 @@ const dockItems = [
   { id: 'reviews', label: 'Reviews', icon: <svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="m32 4 7.3 20.3 21.5.6-17 13.1 6.1 20.7L32 46.5 14.1 58.7l6.1-20.7-17-13.1 21.5-.6z" /></svg> },
   { id: 'downloads', label: 'Downloads', icon: <svg width="22" height="22" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M25 5h14v21h11L32 45 14 26h11z" /><path d="M6 42h6v10h40V42h6v16H6z" /></svg> },
 ];
+
+/** The hero burning away instead of dissolving in smoke, as it does on a computer. Off for now; true brings it back. */
+const BURNS: boolean = false;
 
 // Where the wordmark sits inside the crest artwork, in the artwork's own pixels.
 const CREST_WIDTH = 1458;
@@ -83,7 +86,13 @@ export default function MobileSite({ active }: { active: boolean }) {
       q('[data-band]').style.transform = `translate3d(0,${(p * 130).toFixed(1)}px,0) scale(${(1 + p * 0.16).toFixed(3)})`;
     }
     fly(y);
-    if (!calm()) {
+    q('[data-cue]').style.opacity = clamp(1 - p * 14).toFixed(2);
+    // The fire swallowed the buttons; the smoke doesn't, so they leave before the band bio slides over them.
+    const foot = q('.hfoot');
+    const left = BURNS ? 1 : clamp(1.2 - p * 10);
+    foot.style.opacity = left.toFixed(2);
+    foot.style.visibility = left ? '' : 'hidden';
+    if (BURNS && !calm()) {
       // The first heading comes out of the fire red-hot and cools to white.
       const heat = 1 - clamp((p - 0.3) / 0.38);
       q('[data-hot]').style.opacity = heat.toFixed(2);
@@ -185,12 +194,13 @@ export default function MobileSite({ active }: { active: boolean }) {
                 <MetalButton variant="red" onClick={openSheet}>{hero.book}</MetalButton>
                 {video && <MetalButton variant="dark" edge="#7d8288" style={{ width: 118 }} labelStyle={{ gap: 9 }} onClick={() => { jump('av'); show.play(true); }}><PlayIcon w={12} h={14} />{hero.watch}</MetalButton>}
               </div>
+              <Cue onClick={() => jump('bio')} />
             </div>
-            <canvas className="burn" data-burn="fire" aria-hidden="true" />
+            <canvas className="burn" data-burn={BURNS ? 'fire' : 'soft'} aria-hidden="true" />
           </div></div>
 
           <section data-sec="bio">
-            <div style={{ position: 'relative' }}><h2>Band bio</h2><span className="hot" data-hot aria-hidden="true">Band bio</span></div><Rule />
+            <div style={{ position: 'relative' }}><h2>Band bio</h2>{BURNS && <span className="hot" data-hot aria-hidden="true">Band bio</span>}</div><Rule />
             <Segmented labels={bio.map((b) => b.tab)} value={bioTab} onChange={setBio} style={{ margin: '26px 0 20px' }} />
             <Panes value={bioTab} className="lead" style={{ minHeight: 150 }}>{bio.map((b) => ({ node: <Paragraphs text={b.text} /> }))}</Panes>
             {members.length > 0 && <><div className="rail" data-rail tabIndex={0} aria-label="Line-up" style={{ marginTop: 32 }} onScroll={() => requestAnimationFrame(() => { if (root.current) paintRail(); })}>
@@ -272,7 +282,7 @@ export default function MobileSite({ active }: { active: boolean }) {
         <div style={{ position: 'absolute', inset: '0 0 auto', height: 104, padding: '12px 20px 0', touchAction: 'none', cursor: 'grab' }} onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}>
           <div style={{ width: 44, height: 4, background: '#7d8288', margin: '0 auto 16px' }} />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 44 }}>
-            <span style={{ font: '600 28px/1 var(--font-display), serif' }}>{STEP_TITLES[booking.step]}</span>
+            <span style={{ font: '700 29px/1 var(--font-title), serif', letterSpacing: '-.015em' }}>{STEP_TITLES[booking.step]}</span>
             <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={closeSheet} aria-label="Close" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', marginRight: -10 }}>
               <svg width="18" height="18" viewBox="0 0 18 18" stroke="#fff" strokeWidth="2.4" aria-hidden="true"><path d="m1 1 16 16M17 1 1 17" /></svg>
             </button>

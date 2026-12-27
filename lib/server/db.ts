@@ -1,6 +1,6 @@
 import 'server-only';
 import postgres from 'postgres';
-import { readContent, rider } from '../content';
+import { readContent, rider, type Content } from '../content';
 
 const address = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
 export const hasDatabase = Boolean(address);
@@ -90,27 +90,37 @@ const tables = `
   create table if not exists asked (day date primary key, n int not null);
 `;
 /** Goes up when the tables above change. */
-const VERSION = 4;
+const VERSION = 5;
 
 /** One quick look, so a server that just woke up does not go through all the tables. */
 const made = (sql: postgres.Sql) => sql`select 1 from settings where key = 'tables' and value = ${VERSION}`.then((r) => r.length > 0, () => false);
 
-/**
- * The technical rider came when the downloads were already saved, so it is put in there: once, as a change like any
- * other. After that it is up to the admins, who can replace it or take it away.
- */
-async function addRider(tx: postgres.TransactionSql) {
-  if (!(await tx`insert into settings (key, value) values ('rider', 'true') on conflict (key) do nothing returning key`).length) return;
+/** Changes the downloads that were saved in the panel: once, as a change like any other. After that it is up to the admins. */
+async function changeDownloads(tx: postgres.TransactionSql, name: string, change: (d: Content['downloads']) => boolean) {
+  if (!(await tx`insert into settings (key, value) values (${name}, 'true') on conflict (key) do nothing returning key`).length) return;
   await tx`select pg_advisory_xact_lock(19790416)`;
   const [last] = await tx`select data from versions order by id desc limit 1`;
   if (!last) return;
   const content = readContent(last.data);
-  const item = content.downloads.groups.flatMap((g) => g.items).find((i) => i.id === rider.id);
-  if (!item || item.file) return;
+  if (change(content.downloads)) await tx`insert into versions (data, changed, author) values (${tx.json(content)}, ${['downloads']}, 'Site update')`;
+}
+
+/** The technical rider came when the downloads were already saved. */
+const addRider = (tx: postgres.TransactionSql) => changeDownloads(tx, 'rider', (d) => {
+  const item = d.groups.flatMap((g) => g.items).find((i) => i.id === rider.id);
+  if (!item || item.file) return false;
   item.file = rider.file;
   if (item.about === 'Sound, light and backline') item.about = rider.about;
-  await tx`insert into versions (data, changed, author) values (${tx.json(content)}, ${['downloads']}, 'Site update')`;
-}
+  return true;
+});
+
+/** The rider holds the stage plan, so the empty row for it goes. */
+const dropPlan = (tx: postgres.TransactionSql) => changeDownloads(tx, 'no-plan', (d) => {
+  const group = d.groups.find((g) => g.items.some((i) => i.id === 'plan' && !i.file));
+  if (!group) return false;
+  group.items = group.items.filter((i) => i.id !== 'plan');
+  return true;
+});
 
 /** The database, with its tables made on first use. */
 export async function db() {
@@ -120,6 +130,7 @@ export async function db() {
     await tx`select pg_advisory_xact_lock(19790415)`;
     await tx.unsafe(tables);
     await addRider(tx);
+    await dropPlan(tx);
     await tx`insert into settings (key, value) values ('tables', ${VERSION}) on conflict (key) do update set value = excluded.value`;
   }); }).catch((e) => { s.ready = undefined; throw e; });
   await s.ready;

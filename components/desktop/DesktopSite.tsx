@@ -12,7 +12,7 @@ import { Paragraphs } from '../shared/Paragraphs';
 import BookingSteps, { Ticks } from '../shared/BookingSteps';
 import { FileGroup } from '../shared/Downloads';
 import { ContactLines } from '../shared/ContactLines';
-import { Embers, PlayIcon } from '../shared/Icons';
+import { Cue, Embers, PlayIcon } from '../shared/Icons';
 import Ground, { Rule } from '../shared/Ground';
 import { MetalButton } from '../shared/Metal';
 import Player from '../shared/Player';
@@ -60,6 +60,9 @@ export default function DesktopSite({ active }: { active: boolean }) {
         crest.style.opacity = Math.max(0, 1 - p * 1.5).toFixed(3);
       }
     }
+    const cue = q('[data-cue]');
+    cue.style.opacity = clamp(1 - p * 9).toFixed(2);
+    cue.style.visibility = p < 0.11 ? '' : 'hidden';
     q('[data-hdr]').classList.toggle('tight', p > 0.4);
     stage.burn(p);
     let k = 0;
@@ -145,6 +148,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
               </div>
             </div>
             <canvas className="smk front" data-smk="front" aria-hidden="true" />
+            <Cue onClick={() => jump('bio')} />
             <canvas className="burn" data-burn="soft" aria-hidden="true" />
           </div></div>
 
@@ -192,7 +196,7 @@ export default function DesktopSite({ active }: { active: boolean }) {
                 <div className="bcard" data-rise>
                   <span className="edge chrome" /><span className="fill" style={{ background: '#131416' }} />
                   <div style={{ position: 'absolute', inset: '0 0 auto', padding: '20px 26px 0' }}>
-                    <span style={{ font: '600 28px/1 var(--font-display), serif' }}>{STEP_TITLES[booking.step]}</span>
+                    <span style={{ font: '700 29px/1 var(--font-title), serif', letterSpacing: '-.015em' }}>{STEP_TITLES[booking.step]}</span>
                     <Ticks step={booking.step} gap={8} top={14} />
                   </div>
                   <BookingSteps booking={booking} doneLabel="Start again" onDone={booking.reset} />

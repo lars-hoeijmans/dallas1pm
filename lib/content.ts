@@ -62,7 +62,7 @@ export const defaults: Content = {
         { id: 'photo', title: 'Press photo', about: 'JPG', file: { url: '/downloads/dallas-1pm-press-photo.jpg', name: 'dallas-1pm-press-photo.jpg', size: 640000, type: 'image/jpeg' }, preview: img('/images/press-live.jpg', 1254, 1254), fit: 'cover' },
       ] },
       { id: 'music', name: 'Music', look: 'list', items: [item('demo', 'Demo tracks', 'For radio and promotion'), item('poster', 'Poster & promo text', 'For your event page')] },
-      { id: 'technical', name: 'Technical', look: 'list', items: [rider, item('plan', 'Stage plan', 'Positions, power, monitors')] },
+      { id: 'technical', name: 'Technical', look: 'list', items: [rider] },
     ],
   },
   contact: { heading: 'Bring the band to your stage', name: '[Contact name]', phone: '[Phone number]', email: '[Email address]', kinds: ['Club', 'Festival', 'Theatre', 'Private event'] },

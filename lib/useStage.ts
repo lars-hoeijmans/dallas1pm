@@ -38,6 +38,13 @@ export function useStage(options: Options) {
     /** Dissolve the hero, 0 to 1. Pins it in place only when the effect can really be drawn. */
     burn(p: number) {
       const pin = opt.current.root.current?.querySelector('.pin');
+      // The front smoke flows around the logo and the band, and holds still during a scroll. It has to leave
+      // before they move, or their outlines stay behind in it. Until it was drawn once it has no opacity yet.
+      const front = pin?.querySelector<HTMLElement>('.smk.front');
+      if (front?.style.opacity) {
+        front.style.transition = p > 0 ? 'none' : '';
+        front.style.opacity = clamp(1 - p * 9).toFixed(2);
+      }
       smoke.current?.air(p, opt.current.scroller.current!.scrollTop);
       const drawn = p > 0 || pin?.classList.contains('on') ? !!smoke.current?.burn(p) : false;
       if (drawn) pin?.classList.add('on');

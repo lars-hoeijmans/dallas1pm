@@ -86,12 +86,14 @@ export default function MobileSite({ active }: { active: boolean }) {
       q('[data-band]').style.transform = `translate3d(0,${(p * 130).toFixed(1)}px,0) scale(${(1 + p * 0.16).toFixed(3)})`;
     }
     fly(y);
-    q('[data-cue]').style.opacity = clamp(1 - p * 14).toFixed(2);
-    // The fire swallowed the buttons; the smoke doesn't, so they leave before the band bio slides over them.
-    const foot = q('.hfoot');
-    const left = BURNS ? 1 : clamp(1.2 - p * 10);
-    foot.style.opacity = left.toFixed(2);
-    foot.style.visibility = left ? '' : 'hidden';
+    // The hint goes at the first touch. The buttons follow the logo up and are gone before the menu brings its own.
+    const cue = q('[data-cue]');
+    const acts = q('.hacts');
+    cue.style.opacity = clamp(1 - p * 9).toFixed(2);
+    cue.style.visibility = p < 0.11 ? '' : 'hidden';
+    acts.style.opacity = clamp(1.1 - p * 4).toFixed(2);
+    acts.style.visibility = p < 0.27 ? '' : 'hidden';
+    if (!calm()) acts.style.transform = `translate3d(0,${(p * -260).toFixed(1)}px,0)`;
     if (BURNS && !calm()) {
       // The first heading comes out of the fire red-hot and cools to white.
       const heat = 1 - clamp((p - 0.3) / 0.38);
@@ -189,13 +191,13 @@ export default function MobileSite({ active }: { active: boolean }) {
             <Embers count={11} start={6} step={37} spread={90} speed={[5, 6]} delay={1.7} drift={[29, 70]} />
             <div style={{ position: 'absolute', zIndex: 2, inset: 'auto 0 0', height: '42%', background: 'linear-gradient(transparent,rgba(7,7,8,.8) 52%,#070708)' }} />
             <canvas className="smk front" data-smk="front" aria-hidden="true" />
-            <div className="hfoot">
+            <div className="hacts">
               <div data-in="1" style={{ display: 'grid', gridTemplateColumns: video ? '1fr auto' : '1fr', gap: 10 }}>
                 <MetalButton variant="red" onClick={openSheet}>{hero.book}</MetalButton>
                 {video && <MetalButton variant="dark" edge="#7d8288" style={{ width: 118 }} labelStyle={{ gap: 9 }} onClick={() => { jump('av'); show.play(true); }}><PlayIcon w={12} h={14} />{hero.watch}</MetalButton>}
               </div>
-              <Cue onClick={() => jump('bio')} />
             </div>
+            <Cue onClick={() => jump('bio')} />
             <canvas className="burn" data-burn={BURNS ? 'fire' : 'soft'} aria-hidden="true" />
           </div></div>
 

@@ -1,6 +1,8 @@
 html,body{margin:0;background:#070708}
 a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m{--ease:cubic-bezier(.22,.9,.24,1);--sheet:cubic-bezier(.32,.72,0,1);--red:#d3121d;position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;margin:0 auto;overflow:hidden;background:#070708;color:#f1f2f3;font:400 17px/1.55 var(--font-body),sans-serif;-webkit-tap-highlight-color:transparent}
+/* Clipped rather than hidden: a tap could still scroll a hidden frame */
+@supports (overflow:clip){.m{overflow:clip}}
 .m *{box-sizing:border-box}
 .m button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 .m a{text-decoration:none;touch-action:manipulation}
@@ -42,14 +44,8 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .top{position:absolute;z-index:20;top:0;left:0;right:0;height:80px;background:linear-gradient(180deg,rgba(10,8,9,.94) 40%,rgba(10,8,9,0));transform:translateY(-101%);transition:transform .42s var(--ease);pointer-events:none}
 .m .top .tbar{position:absolute;left:10px;right:10px;top:12px;height:34px;--c:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
 .m .top .tplate{position:absolute;left:50%;top:12px;width:184px;height:55px;margin-left:-92px;--c:polygon(0 0,100% 0,100% 34px,calc(100% - 22px) 100%,22px 100%,0 34px)}
-/* dock */
-.m .dock{--c:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);position:absolute;z-index:30;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));height:64px;transition:transform .5s var(--sheet),visibility .5s}
-.m:not([data-deep]) .dock{transform:translateY(150%);visibility:hidden}
-.m .dock.off{transform:translateY(130%)}
-.m .dock .in{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) 92px;padding:0 8px 0 6px;align-items:center}
-.m .di{position:relative;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#a9aeb4;transition:color .25s;font:600 13px/1 var(--font-cond),sans-serif;letter-spacing:.02em;white-space:nowrap}
-.m .di.on{color:#fff}
-.m .lamp{position:absolute;top:1px;left:6px;width:calc((100% - 106px) / var(--n,4));height:44px;transition:transform .5s var(--ease),opacity .3s;pointer-events:none;opacity:0}
+/* the red line under the section you are in, in the desktop bar */
+.m .lamp{position:absolute;pointer-events:none;opacity:0}
 .m .lamp::before{content:"";position:absolute;left:30%;right:30%;top:0;height:2px;background:#e8303a}
 /* segmented */
 .m .seg{position:relative;display:grid;height:50px;background:#17181b;--c:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);clip-path:var(--c)}
@@ -73,7 +69,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .pl.th{position:fixed;z-index:80;inset:auto;left:50%;top:50%;width:var(--tw);height:var(--thh);transform:translate(-50%,-50%) rotate(var(--rot))}
 .m .shade{position:fixed;inset:0;z-index:79;background:#000}
 /* full screen: over the sections below it, and without the menu and bars */
-.m main>section:has(.pl.th){z-index:81}.m:has(.pl.th) :is(.hdr,.top,.dock,.flyer){visibility:hidden}
+.m main>section:has(.pl.th){z-index:81}.m:has(.pl.th) :is(.hdr,.top,.burger,.flyer){visibility:hidden}
 .m .scene{position:absolute;inset:0;overflow:hidden;cursor:pointer;background:#0a0a0b}
 .m .scene .bg{position:absolute;inset:-8%;background:url(/images/stage.jpg) center/cover}
 .m .scene img{position:absolute;left:-3%;top:9%;width:106%}
@@ -122,7 +118,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .wv>div{overflow:hidden;min-height:0}
 .m .bars{position:relative;height:42px;margin-bottom:16px;touch-action:pan-y;cursor:pointer}
 .m .bars svg{position:absolute;inset:0;width:100%;height:100%}
-.m .mini{position:absolute;z-index:29;left:18px;right:18px;bottom:max(76px,calc(64px + env(safe-area-inset-bottom)));height:62px;padding:0 6px 10px 14px;display:flex;align-items:center;gap:10px;background:#1c1d20;transform:translateY(140%);transition:transform .5s var(--sheet),visibility .5s;visibility:hidden;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%,0 14px)}
+.m .mini{position:absolute;z-index:29;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));height:60px;padding:0 6px 0 16px;display:flex;align-items:center;gap:10px;background:#1c1d20;transform:translateY(140%);transition:transform .5s var(--sheet),visibility .5s;visibility:hidden;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
 .m .mini.on{transform:none;visibility:visible}
 .m .eq{display:flex;gap:3px;align-items:flex-end;height:20px;width:22px}.m .eq i{flex:1;height:100%;background:#ff3b41;transform:scaleY(.3);transform-origin:0 100%}
 .m .run .eq i{animation:eq .9s ease-in-out infinite alternate}.m .eq i:nth-child(2){animation-delay:-.5s!important}.m .eq i:nth-child(3){animation-delay:-.75s!important}.m .eq i:nth-child(4){animation-delay:-.2s!important}
@@ -158,7 +154,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m .fld span{position:absolute;left:14px;top:19px;color:#a5aab0;font:500 18px/1 var(--font-body),sans-serif;transition:transform .22s var(--ease);transform-origin:0 0;pointer-events:none}
 .m .fld input:focus+span,.m .fld input:not(:placeholder-shown)+span{transform:translateY(-12px) scale(.75)}
 .m .draw{stroke-dasharray:1;animation:draw .7s .15s var(--ease) both}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@media (max-width:350px){.m .dock .in{grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) 74px;padding:0 6px 0 3px}.m .di{font-size:12px;letter-spacing:0}.m .lamp{left:3px;width:calc((100% - 83px) / var(--n,4))}.m .hacts .btn{font-size:17px}}
+@media (max-width:350px){.m .hacts .btn{font-size:17px}}
 @media (prefers-reduced-motion:reduce){.m *,.m *::before,.m *::after{animation:none!important;transition-duration:.01ms!important}}
 /* ---------- desktop ---------- */
 .d.m{max-width:none;min-width:0}
@@ -223,7 +219,7 @@ a{color:#f1f2f3}a:hover{color:#ff4a50}
 .m.d .hideui{cursor:none}
 .m.d .trow:first-child{border-top:0}/* the rows share the height of the video */
 .m.d .avg [data-audio]{display:flex;flex-direction:column}.m.d .avg .trow{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;max-height:132px}
-.m.d .mini{left:auto;right:28px;bottom:26px;width:340px;height:64px;padding:0 8px 0 20px;transform:translateY(160%);clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);background:#222428}.m.d .mini.on{transform:none}.m.d .mini>div:last-child{bottom:0!important}
+.m.d .mini{left:auto;right:28px;bottom:26px;width:340px;height:64px;padding:0 8px 0 20px;transform:translateY(160%);clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);background:#222428}.m.d .mini.on{transform:none}
 /* reviews */
 .m.d .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:72px;align-items:center}
 .m.d .quotes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;margin-top:32px}
@@ -337,13 +333,28 @@ html.still .m *,html.still .m *::before,html.still .m *::after{animation-iterati
 .m:not(.d){--H:max(100dvh,520px);--gap:clamp(12px,var(--H) * .03,26px);--logo:min(88vw,422px,var(--H) * .5);--logotop:max(var(--H) * .055,30px);--acts:calc(var(--logotop) + var(--logo) * .6187 + var(--gap));--floor:max(40px,var(--H) * .09)}
 .m .hacts{position:absolute;z-index:3;left:20px;right:20px;top:var(--acts);will-change:transform}
 .m:not(.d) .bandw{--w:min(136%,(var(--H) - var(--acts) - 50px - var(--gap) - var(--floor)) * var(--ar,1.475));bottom:var(--floor)}
-/* The hint that there is more below the hero: a light falls down the line and lands on the tip */
-.m .cue{position:absolute;z-index:4;left:50%;bottom:max(18px,env(safe-area-inset-bottom));width:170px;margin-left:-85px;display:flex;flex-direction:column;align-items:center;font:600 22px/1 var(--font-cond),sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 1px 6px #000,0 0 16px #000}
-.m .fall{position:relative;width:2px;height:clamp(52px,11vh,92px);margin-top:14px;overflow:hidden;background:rgba(255,255,255,.5);-webkit-mask-image:linear-gradient(transparent,#000 45%);mask-image:linear-gradient(transparent,#000 45%)}
-.m .fall i{position:absolute;inset:0 0 auto;height:60%;background:linear-gradient(rgba(255,58,66,0),#ff3a42 55%,#fff);transform:translateY(-100%);animation:fall 2.4s cubic-bezier(.6,0,.3,1) infinite}
-.m .cue svg{width:22px;height:12px;margin-top:-11px;overflow:visible;opacity:.6;animation:land 2.4s ease-in-out infinite}
-@keyframes fall{0%{transform:translateY(-100%)}88%,100%{transform:translateY(170%)}}
-@keyframes land{0%,34%{opacity:.6;transform:none}48%{opacity:1;transform:translateY(3px)}80%,100%{opacity:.6;transform:none}}
+/* The hint that there is more below the hero */
+.m .cue{position:absolute;z-index:4;left:50%;bottom:max(14px,env(safe-area-inset-bottom));width:170px;margin-left:-85px;display:flex;flex-direction:column;align-items:center;font:600 22px/1 var(--font-cond),sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 1px 6px #000,0 0 16px #000}
+.m .cue svg{width:58px;height:22px;margin:12px 0 24px;overflow:visible;animation:cue 2.4s ease-in-out infinite}
+@keyframes cue{0%{transform:translateY(-4px);opacity:0}30%,70%{opacity:1}100%{transform:translateY(22px);opacity:0}}
 .m [data-in="2"]{animation:enter-up .8s .5s var(--ease) backwards}
-.m .rest .cue :is(i,svg){animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.m .fall i{transform:none;height:100%}.m .cue svg{opacity:1}}
+.m .rest .cue svg{animation-play-state:paused}
+/* Mobile menu: a button in the bar, and the whole screen behind it */
+.m .burger{position:absolute;z-index:22;top:5px;right:12px;width:52px;height:48px}
+.m .burger i{position:absolute;left:14px;width:24px;height:2px;top:23px;background:#f1f2f3;box-shadow:0 1px 3px rgba(0,0,0,.8);transition:transform .42s var(--ease),opacity .2s}
+.m .burger i:first-child{transform:translateY(-7px)}.m .burger i:last-child{transform:translateY(7px)}
+.m .burger.on i:first-child{transform:rotate(45deg)}.m .burger.on i:nth-child(2){opacity:0;transform:scaleX(.2)}.m .burger.on i:last-child{transform:rotate(-45deg)}
+.m .menu{position:absolute;z-index:19;inset:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:88px 20px max(20px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(9,7,8,.97) 12%,rgba(9,7,8,.86) 58%,rgba(9,7,8,.5)),#0a0809 url(/images/stage.jpg) 80% 100%/cover;clip-path:inset(0 0 100% 0);visibility:hidden;transition:clip-path .5s var(--sheet),visibility .5s}
+.m .menu.on{clip-path:inset(0);visibility:visible}
+.m .menu>.btn{flex:none}
+.m .mlist{margin:auto 0;padding-bottom:20px}
+.m .mi{position:relative;display:block;width:100%;height:clamp(56px,11.5dvh,96px);text-align:left;font:700 clamp(34px,5.4dvh,46px)/1 var(--font-title),serif!important;letter-spacing:-.015em;color:#f1f2f3!important;opacity:0;transform:translateY(-14px);transition:opacity .25s,transform .25s}
+.m .menu.on .mi{opacity:1;transform:none;transition:opacity .5s,transform .6s var(--ease)}
+.m .menu.on .mi:nth-child(1){transition-delay:.1s}.m .menu.on .mi:nth-child(2){transition-delay:.15s}.m .menu.on .mi:nth-child(3){transition-delay:.2s}.m .menu.on .mi:nth-child(4){transition-delay:.25s}
+.m .mi span{display:inline-block;padding:.1em .06em .2em 0;background:linear-gradient(180deg,#fff 30%,#dde1e5 52%,#a7aeb5 82%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.m .mi:active span{-webkit-text-fill-color:#ff5a60}
+.m .mi .rule{position:absolute;left:0;right:0;bottom:0;margin:0}
+/* Only the section you are in has the blade in front of its line */
+.m .mi:not(.on) .rule{background-position:0 4.5px;opacity:.55}.m .mi:not(.on) .rule::before,.m .mi:not(.on) .rule::after{display:none}
+.m[data-shift] :is(.flyer,.top){transition:transform .5s var(--sheet)}.m[data-shift] .flyer>*{transition:opacity .35s}
+@media (max-height:420px){.m .menu{padding-top:70px;padding-bottom:12px}.m .mi{height:48px;font-size:28px!important}.m .mlist{padding-bottom:12px}}

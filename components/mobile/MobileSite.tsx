@@ -20,11 +20,11 @@ import { ReviewDeck, useDeck } from '../shared/ReviewDeck';
 import { Panes, Segmented } from '../shared/Tabs';
 import { MiniPlayer, TrackList } from '../shared/Tracks';
 
-const dockItems = [
-  { id: 'bio', label: 'Band bio', icon: <svg width="22" height="22" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M14 9.5a4.8 4.8 0 0 1 9.6-.6L25 30H16z" /><path d="M42.5 30 45 11.4a4.5 4.5 0 0 1 9 1L51 32z" /><rect x="25.8" y="21" width="7.8" height="17" rx="3.9" /><rect x="34.8" y="22" width="7.6" height="16" rx="3.8" /><path d="M15 32h9v4.5a5.7 5.7 0 0 0 9.8 2.8 5.7 5.7 0 0 0 9.7-2.3V33h7.5v9.5c0 5-2.5 8-5 11V60H22v-6.5C17 49 15 45 15 39z" /></svg> },
-  { id: 'av', label: 'Audio/Video', icon: <svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" strokeWidth="6" /><path fill="currentColor" d="M25 19.5 46 32 25 44.5z" /></svg> },
-  { id: 'reviews', label: 'Reviews', icon: <svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="m32 4 7.3 20.3 21.5.6-17 13.1 6.1 20.7L32 46.5 14.1 58.7l6.1-20.7-17-13.1 21.5-.6z" /></svg> },
-  { id: 'downloads', label: 'Downloads', icon: <svg width="22" height="22" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M25 5h14v21h11L32 45 14 26h11z" /><path d="M6 42h6v10h40V42h6v16H6z" /></svg> },
+const menuItems = [
+  { id: 'bio', label: 'Band bio' },
+  { id: 'av', label: 'Audio / Video' },
+  { id: 'reviews', label: 'Reviews' },
+  { id: 'downloads', label: 'Downloads' },
 ];
 
 /** The hero burning away instead of dissolving in smoke, as it does on a computer. Off for now; true brings it back. */
@@ -44,19 +44,21 @@ export default function MobileSite({ active }: { active: boolean }) {
   const [bioTab, setBio] = useState(0);
   const [dlTab, setDl] = useState(0);
   const [sheet, setSheet] = useState(false);
+  const [menu, setMenu] = useState(false);
   const booking = useBooking();
   const { hero, bio, members, contact, general, downloads } = content;
   const { av, video, tracks, reviews, groups } = visible(content);
   const deck = useDeck(reviews);
-  const dock = dockItems.filter((d) => d.id === 'av' ? av : d.id === 'reviews' ? reviews.length : d.id === 'downloads' ? groups.length : true);
+  const items = menuItems.filter((d) => d.id === 'av' ? av : d.id === 'reviews' ? reviews.length : d.id === 'downloads' ? groups.length : true);
   const layout = useRef({ height: 1, sections: [] as number[], current: -1 });
   const playing = useRef(false);
   const theatre = useRef(false);
+  const menuOpen = useRef(false);
 
   const q = <T extends Element = HTMLElement>(s: string) => root.current!.querySelector<T & HTMLElement>(s)!;
   const sections = () => Array.from(root.current!.querySelectorAll<HTMLElement>('[data-sec]'));
 
-  // Scroll drives the logo: full crest in the hero, just the wordmark in the top bar.
+  // Scroll drives the logo: full crest in the hero, just the wordmark in the top bar. The menu brings the bar too.
   const fly = (y: number) => {
     const logo = q('[data-flyer]');
     const t = clamp(y / (layout.current.height * 0.5));
@@ -85,8 +87,8 @@ export default function MobileSite({ active }: { active: boolean }) {
       q('[data-hbg]').style.transform = `translate3d(0,${(p * 90).toFixed(1)}px,0)`;
       q('[data-band]').style.transform = `translate3d(0,${(p * 130).toFixed(1)}px,0) scale(${(1 + p * 0.16).toFixed(3)})`;
     }
-    fly(y);
-    // The hint goes at the first touch. The buttons follow the logo up and are gone before the menu brings its own.
+    fly(menuOpen.current ? l.height : y);
+    // The hint goes at the first touch. The buttons follow the logo up and are gone before the band bio reaches them.
     const cue = q('[data-cue]');
     const acts = q('.hacts');
     cue.style.opacity = clamp(1 - p * 9).toFixed(2);
@@ -100,20 +102,13 @@ export default function MobileSite({ active }: { active: boolean }) {
       q('[data-hot]').style.opacity = heat.toFixed(2);
     }
     stage.burn(p);
-    // The menu slides in once the hero, with its own buttons, is on its way out.
-    root.current!.toggleAttribute('data-deep', p > 0.35);
     let k = 0;
     l.sections.forEach((t, i) => { if (y + l.height * 0.42 >= t) k = i; });
     if (k === l.current) return;
     l.current = k;
-    const i = k - 1;
-    const on = i >= 0 && i < root.current!.querySelectorAll('[data-go]').length;
-    const lamp = q('[data-lamp]');
-    lamp.style.opacity = on ? '1' : '0';
-    if (on) lamp.style.transform = `translateX(${i * 100}%)`;
     root.current!.querySelectorAll('[data-go]').forEach((g, j) => {
-      g.classList.toggle('on', j === i);
-      if (j === i) g.setAttribute('aria-current', 'true'); else g.removeAttribute('aria-current');
+      g.classList.toggle('on', j === k - 1);
+      if (j === k - 1) g.setAttribute('aria-current', 'true'); else g.removeAttribute('aria-current');
     });
   };
 
@@ -128,6 +123,18 @@ export default function MobileSite({ active }: { active: boolean }) {
   const show = useShow(root, getMetal);
   playing.current = show.v;
   theatre.current = show.theater;
+
+  // Opening the menu on the hero flies the logo into the bar, closing it there brings the crest back.
+  const opened = useRef(false);
+  useEffect(() => {
+    const el = root.current;
+    if (!active || !el || (!menu && !opened.current)) return;
+    opened.current = menuOpen.current = menu;
+    el.toggleAttribute('data-shift', true);
+    paint();
+    const done = setTimeout(() => el.toggleAttribute('data-shift', false), 560);
+    return () => clearTimeout(done);
+  }, [menu, active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The line-up rail: photos drift against the swipe and the ticks follow.
   const paintRail = () => {
@@ -145,7 +152,7 @@ export default function MobileSite({ active }: { active: boolean }) {
     const i = sections().findIndex((s) => s.dataset.sec === id);
     if (i >= 0) stage.travel(sections()[i].offsetTop + landing(id, false));
   };
-  const openSheet = () => { if (booking.step === 3) booking.reset(); setSheet(true); };
+  const openSheet = () => { setMenu(false); if (booking.step === 3) booking.reset(); setSheet(true); };
   const closeSheet = () => setSheet(false);
 
   // Drag the sheet's header down to close it.
@@ -177,11 +184,12 @@ export default function MobileSite({ active }: { active: boolean }) {
     if (e.key !== 'Escape') return;
     if (show.theater) show.theaterOn(false);
     else if (sheet) closeSheet();
+    else if (menu) setMenu(false);
   };
 
   return (
     <div className="m" ref={root} onKeyDown={onKey}>
-      <div className={`scroll ${sheet ? 'back' : ''}`} ref={scroller}>
+      <div className={`scroll ${sheet ? 'back' : ''}`} ref={scroller} inert={menu}>
         <main>
           <Ground />
           <div className="pin" data-sec="top"><div className="hero" data-hero>
@@ -238,7 +246,7 @@ export default function MobileSite({ active }: { active: boolean }) {
             <Panes value={dlTab} className="snug">{groups.map((g) => ({ node: <FileGroup group={g} /> }))}</Panes>
           </section>}
 
-          <section data-sec="booking" style={{ marginTop: 40, padding: '96px 20px 140px', isolation: 'isolate', overflow: 'hidden' }}>
+          <section data-sec="booking" style={{ marginTop: 40, padding: '96px 20px 92px', isolation: 'isolate', overflow: 'hidden' }}>
             <div className="hbg" style={{ zIndex: -1, inset: 0, backgroundPosition: '88% 100%' }} />
             <div style={{ position: 'absolute', zIndex: -1, inset: 0, background: 'linear-gradient(180deg,rgba(7,7,8,.7),rgba(7,7,8,.5) 45%,rgba(7,7,8,.62) 78%,rgba(7,7,8,.9))' }} />
             <canvas className="smk back" data-smk="back" aria-hidden="true" />
@@ -265,17 +273,14 @@ export default function MobileSite({ active }: { active: boolean }) {
         <Image className="flyer-mark" data-mark src="/images/wordmark.webp" alt="" width={1458} height={599} sizes="90vw" loading="eager" />
       </h1>
 
-      <MiniPlayer show={show} hidden={sheet} />
+      <MiniPlayer show={show} hidden={sheet || menu} />
 
-      <nav className={`dock ${sheet || show.theater ? 'off' : ''}`} style={css({ '--n': dock.length })} aria-label="Main">
-        <span className="edge" style={{ background: 'linear-gradient(180deg,#6f757b,#3a3d41)' }} />
-        <span className="fill" style={{ background: 'linear-gradient(180deg,#1d1e21,#0d0d0f)' }} />
-        <Plate kind={0} />
-        <div className="lamp" data-lamp />
-        <div className="in">
-          {dock.map((d) => <button key={d.id} type="button" className="di" data-go={d.id} onClick={() => jump(d.id)}>{d.icon}{d.label}</button>)}
-          <MetalButton variant="red" style={{ height: 42, fontSize: 16, padding: '0 10px' }} onClick={openSheet}>Request</MetalButton>
+      <button type="button" className={`burger ${menu ? 'on' : ''}`} onClick={() => setMenu(!menu)} aria-label={menu ? 'Close menu' : 'Menu'} aria-expanded={menu} aria-controls="menu"><i /><i /><i /></button>
+      <nav id="menu" className={`menu ${menu ? 'on' : ''}`} inert={!menu} aria-label="Main">
+        <div className="mlist">
+          {items.map((d) => <button key={d.id} type="button" className="mi" data-go={d.id} onClick={() => { setMenu(false); jump(d.id); }}><span>{d.label}</span><Rule /></button>)}
         </div>
+        <MetalButton variant="red" onClick={openSheet}>{hero.book}</MetalButton>
       </nav>
 
       <div className={`veil ${sheet ? 'on' : ''}`} onClick={closeSheet} />

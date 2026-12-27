@@ -52,7 +52,7 @@ export function MiniPlayer({ show, hidden }: { show: Show; hidden?: boolean }) {
       <button type="button" onClick={show.closeTrack} aria-label="Close track" style={{ width: 44, height: 48 }}>
         <svg width="15" height="15" viewBox="0 0 15 15" stroke="#a5aab0" strokeWidth="2.2" aria-hidden="true"><path d="m1 1 13 13M14 1 1 14" /></svg>
       </button>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 9, height: 2, background: '#3a3d41' }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, background: '#3a3d41' }}>
         <div ref={show.refs.progress} style={{ height: '100%', background: '#ff3b41', transformOrigin: '0 0', transform: 'scaleX(0)' }} />
       </div>
     </div>

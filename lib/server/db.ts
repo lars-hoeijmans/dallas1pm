@@ -1,5 +1,6 @@
 import 'server-only';
 import postgres from 'postgres';
+import { readContent, rider } from '../content';
 
 const address = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
 export const hasDatabase = Boolean(address);
@@ -89,10 +90,27 @@ const tables = `
   create table if not exists asked (day date primary key, n int not null);
 `;
 /** Goes up when the tables above change. */
-const VERSION = 3;
+const VERSION = 4;
 
 /** One quick look, so a server that just woke up does not go through all the tables. */
 const made = (sql: postgres.Sql) => sql`select 1 from settings where key = 'tables' and value = ${VERSION}`.then((r) => r.length > 0, () => false);
+
+/**
+ * The technical rider came when the downloads were already saved, so it is put in there: once, as a change like any
+ * other. After that it is up to the admins, who can replace it or take it away.
+ */
+async function addRider(tx: postgres.TransactionSql) {
+  if (!(await tx`insert into settings (key, value) values ('rider', 'true') on conflict (key) do nothing returning key`).length) return;
+  await tx`select pg_advisory_xact_lock(19790416)`;
+  const [last] = await tx`select data from versions order by id desc limit 1`;
+  if (!last) return;
+  const content = readContent(last.data);
+  const item = content.downloads.groups.flatMap((g) => g.items).find((i) => i.id === rider.id);
+  if (!item || item.file) return;
+  item.file = rider.file;
+  if (item.about === 'Sound, light and backline') item.about = rider.about;
+  await tx`insert into versions (data, changed, author) values (${tx.json(content)}, ${['downloads']}, 'Site update')`;
+}
 
 /** The database, with its tables made on first use. */
 export async function db() {
@@ -101,6 +119,7 @@ export async function db() {
   s.ready ??= made(s.sql).then(async (done) => { if (!done) await s.sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(19790415)`;
     await tx.unsafe(tables);
+    await addRider(tx);
     await tx`insert into settings (key, value) values ('tables', ${VERSION}) on conflict (key) do update set value = excluded.value`;
   }); }).catch((e) => { s.ready = undefined; throw e; });
   await s.ready;

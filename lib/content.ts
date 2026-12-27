@@ -29,6 +29,9 @@ export const crestAlt = 'Dallas 1pm, Dutch Saxon Tribute. Come Crusader let the 
 const img = (url: string, w: number, h: number): Img => ({ url, w, h });
 const item = (id: string, title: string, about: string): Item => ({ id, title, about, file: null, preview: null, fit: 'cover' });
 
+/** What is in the technical rider so far: the stage. */
+export const rider: Item = { ...item('rider', 'Technical rider', 'Stage layout, power and monitors'), file: { url: '/downloads/dallas-1pm-technical-rider.pdf', name: 'dallas-1pm-technical-rider.pdf', size: 386833, type: 'application/pdf' } };
+
 export const defaults: Content = {
   hero: { photo: img('/images/band-stage.webp', 1254, 850), alt: 'Dallas 1pm live on stage: singer, two guitarists, bassist and drummer', book: 'Request a gig', watch: 'Watch' },
   bio: [
@@ -59,7 +62,7 @@ export const defaults: Content = {
         { id: 'photo', title: 'Press photo', about: 'JPG', file: { url: '/downloads/dallas-1pm-press-photo.jpg', name: 'dallas-1pm-press-photo.jpg', size: 640000, type: 'image/jpeg' }, preview: img('/images/press-live.jpg', 1254, 1254), fit: 'cover' },
       ] },
       { id: 'music', name: 'Music', look: 'list', items: [item('demo', 'Demo tracks', 'For radio and promotion'), item('poster', 'Poster & promo text', 'For your event page')] },
-      { id: 'technical', name: 'Technical', look: 'list', items: [item('rider', 'Technical rider', 'Sound, light and backline'), item('plan', 'Stage plan', 'Positions, power, monitors')] },
+      { id: 'technical', name: 'Technical', look: 'list', items: [rider, item('plan', 'Stage plan', 'Positions, power, monitors')] },
     ],
   },
   contact: { heading: 'Bring the band to your stage', name: '[Contact name]', phone: '[Phone number]', email: '[Email address]', kinds: ['Club', 'Festival', 'Theatre', 'Private event'] },
